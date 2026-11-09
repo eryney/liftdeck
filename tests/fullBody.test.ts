@@ -158,7 +158,7 @@ describe('rep ceiling across repeated workouts', () => {
     id = s.startWorkout(TPL_FA); ex = s.state.sessions.find((x) => x.id === id)!.exercises[0];
     for (const [i,reps] of [12,12,11].entries()) s.logSet(id,ex.id,i,reps);
     s.addSet(id,ex.id); s.logSet(id,ex.id,3,20); s.finishWorkout(id);
-    expect(s.previewWorkout(TPL_FA)[0]).toMatchObject({ exerciseId: 'push-up', targetReps: [12,12,12] });
+    expect(s.previewWorkout(TPL_FA)[0]).toMatchObject({ exerciseId: 'push-up', targetReps: [9,9,9] });
     s.saveTemplate({ ...base, exercises: [{ ...base.exercises[5], exerciseId: 'one-arm-push-up', repMin: 8, repMax: 12, lockVariation: true }] });
     id = s.startWorkout(TPL_FA); ex = s.state.sessions.find((x) => x.id === id)!.exercises[0];
     for (let i = 0; i < 3; i++) s.logSet(id,ex.id,i,12);

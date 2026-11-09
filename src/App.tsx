@@ -31,6 +31,8 @@ export default function App() {
     void store.init();
   }, []);
 
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [tab, workoutId]);
+
   if (!state.ready) {
     return (
       <div className="screen center" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -46,7 +48,7 @@ export default function App() {
   if (workoutId) {
     return (
       <>
-        <WorkoutScreen wakeStatus={awake.status} onRetryWake={awake.retry} sessionId={workoutId} onExit={() => setWorkoutId(null)} />
+        <WorkoutScreen sessionId={workoutId} onExit={() => setWorkoutId(null)} />
         {state.restTimer && <RestTimerBar timer={state.restTimer} solo />}
       </>
     );
@@ -65,7 +67,7 @@ export default function App() {
       <nav className="nav" aria-label="primary">
         <div className="nav__inner">
           {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
+            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} aria-label={t.label} aria-current={tab === t.id ? 'page' : undefined}>
               <t.icon />
               <span>{t.label}</span>
             </button>

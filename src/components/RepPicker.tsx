@@ -32,20 +32,14 @@ export function RepPicker({
 
   const step = timed ? 5 : 1;
   const lo = Math.max(step, repMin - 3 * step);
-  const hi = repMax + 2 * step;
+  const hi = repMax;
   const options: number[] = [];
   for (let r = lo; r <= hi; r += step) options.push(r);
   const unit = timed ? 's' : '';
 
   return (
-    <Sheet onClose={onClose}>
-      <div className="spread">
-        <div>
-          <div className="eyebrow">{exerciseName}</div>
-          <h3>Set {setNumber} · {timed ? 'seconds held' : 'reps'}</h3>
-        </div>
-        <span className="pill">range {repMin}–{repMax}{unit}</span>
-      </div>
+    <Sheet onClose={onClose} title={`Set ${setNumber} · ${exerciseName}`}>
+      <p className="muted small">Log the {timed ? 'seconds held' : 'reps completed'}. Target range: {repMin}–{repMax}{timed ? ' seconds' : ' reps'}.</p>
       {!custom ? (
         <>
           {target != null && (
@@ -67,7 +61,7 @@ export function RepPicker({
           </div>
           <div className="row mt16">
             <button className="btn btn--ghost grow" onClick={() => onPick(0)}>
-              0 · {timed ? 'no hold' : 'failed'}
+              0 {timed ? 'seconds' : 'reps'}
             </button>
             <button className="btn btn--ghost grow" onClick={() => setCustom(true)}>
               Other…
@@ -96,7 +90,7 @@ export function RepPicker({
             <button
               className="btn btn--primary"
               style={{ flex: 2, minHeight: 50 }}
-              disabled={customVal === '' || Number(customVal) < 0}
+              disabled={customVal === '' || !Number.isFinite(Number(customVal)) || Number(customVal) < 0 || Number(customVal) > 9999}
               onClick={() => onPick(Math.floor(Number(customVal)))}
             >
               Log {customVal || '—'}

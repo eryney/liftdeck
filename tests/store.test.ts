@@ -59,7 +59,7 @@ describe('fresh install', () => {
     expect(s.state.exercises).toHaveLength(EXERCISE_LIBRARY.length);
     expect(s.state.exercises.find((e) => e.id === 'pull-up')).toMatchObject({ progressionId: 'pull', level: 3 });
     expect(s.state.exercises.find((e) => e.id === 'tuck-front-lever')).toMatchObject({ progressionId: 'frontlever', timed: true });
-    expect(s.state.settings).toMatchObject({ schemaVersion: SCHEMA_VERSION, onboarded: false, seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER] });
+    expect(s.state.settings).toMatchObject({ schemaVersion: SCHEMA_VERSION, onboarded: false, seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER, 'steady-targets-v1'] });
     const s2 = new Store();
     await s2.init();
     expect(s2.state.plans).toHaveLength(1);
@@ -98,7 +98,7 @@ describe('upgrading a v3 install', () => {
     expect(s.state.settings.seedMarkers).toContain(SEED_MARKER);
     // the pull-up chain picks up from the old history: 6,5,5 hit the floor targets → 7,6,6 next
     const id = s.startWorkout(TPL_FA, '2026-10-25');
-    expect(sessionOf(s, id).exercises[0]).toMatchObject({ exerciseId: 'pull-up', variationBasis: 'hold', targetReps: [7, 6, 6] });
+    expect(sessionOf(s, id).exercises[0]).toMatchObject({ exerciseId: 'pull-up', variationBasis: 'hold', targetReps: [6, 6, 6] });
     // the retired rung's exposure is simply not part of the push chain any more
     expect(sessionOf(s, id).exercises[5]).toMatchObject({ exerciseId: 'push-up', variationBasis: 'start' });
     // second boot: nothing duplicated, nothing re-added
@@ -217,7 +217,7 @@ describe('progression by variation (chains)', () => {
     s.finishWorkout(id);
     id = s.startWorkout(TPL_UA, '2026-09-05');
     push = sessionOf(s, id).exercises[1];
-    expect(push).toMatchObject({ exerciseId: 'diamond-push-up', variationBasis: 'hold', targetReps: [8, 8, 7] });
+    expect(push).toMatchObject({ exerciseId: 'diamond-push-up', variationBasis: 'hold', targetReps: [6, 6, 6] });
     s.abortWorkout(id);
     // top of chain by hand, max it, next time it is 'top' and the backpack suggestion steps up
     id = s.startWorkout(TPL_UA, '2026-09-07');
@@ -314,7 +314,7 @@ describe('exact rep targets', () => {
     pull = sessionOf(s, id).exercises[0];
     expect(pull).toMatchObject({ exerciseId: 'archer-pull-up', variationBasis: 'advance', targetReps: [5, 5, 5] });
     s.shiftVariation(id, pull.id, -1);
-    expect(sessionOf(s, id).exercises[0]).toMatchObject({ exerciseId: 'pull-up', targetReps: [8, 8, 8] });
+    expect(sessionOf(s, id).exercises[0]).toMatchObject({ exerciseId: 'pull-up', targetReps: [7, 7, 7] });
     s.setExerciseWeight(id, sessionOf(s, id).exercises[0].id, 10);
     expect(sessionOf(s, id).exercises[0].targetReps).toEqual([5, 5, 5]);
   });
@@ -510,5 +510,27 @@ describe('upright bar setup migration', () => {
       for (let n = 0; n < core.targetSets; n++) s.logSet(id, core.id, n, core.repMax);
       s.finishWorkout(id);
     }
+  });
+});
+
+describe('consistent-target upgrade', () => {
+  it('refreshes untouched active exercises once while preserving started exercises and completed history', async () => {
+    const s = new Store(); await s.init();
+    const id = s.startWorkout(TPL_FA);
+    const active = structuredClone(sessionOf(s, id));
+    active.exercises[0].targetReps = [8, 6, 6];
+    active.exercises[1].targetReps = [12, 9, 9];
+    active.exercises[1].sets[0].reps = 12;
+    const completed = { ...structuredClone(active), id: 'preserved-history', status: 'completed' as const, startedAt: active.startedAt - 86400000, completedAt: active.startedAt - 80000000 };
+    completed.exercises[0].sets.forEach((set, i) => { set.reps = [8, 6, 6][i]; });
+    await tick();
+    await put('sessions', active); await put('sessions', completed);
+    await put('settings', { ...s.state.settings, seedMarkers: s.state.settings.seedMarkers?.filter((m) => m !== 'steady-targets-v1') });
+    const upgraded = new Store(); await upgraded.init();
+    expect(sessionOf(upgraded, id).exercises[0].targetReps).toEqual([7, 7, 7]);
+    expect(sessionOf(upgraded, id).exercises[1]).toEqual(active.exercises[1]);
+    expect(sessionOf(upgraded, 'preserved-history')).toEqual(completed);
+    const again = new Store(); await again.init();
+    expect(sessionOf(again, id)).toEqual(sessionOf(upgraded, id));
   });
 });

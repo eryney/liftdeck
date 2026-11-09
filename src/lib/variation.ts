@@ -111,7 +111,7 @@ export function basisText(c: Pick<ExerciseSession, 'variationBasis' | 'fromName'
     case 'top':
       return { text: c.bandResistance ? 'Top of the chain · try a stronger band' : 'Top of the chain · add load, a pause, or a slower lowering', cls: 'green' };
     case 'hold':
-      return { text: 'Same rung · one more rep than last time', cls: 'muted' };
+      return { text: 'Same variation · build toward the top of the range', cls: 'muted' };
     case 'start':
       return { text: 'Starting rung · step up or down if this is wrong for you', cls: 'faint' };
     case 'manual':

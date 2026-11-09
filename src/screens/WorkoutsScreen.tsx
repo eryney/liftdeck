@@ -1,3 +1,4 @@
+import { unlockAudio } from '../lib/sound';
 import { useState } from 'react';
 import { store, useAppState } from '../store/store';
 import { rotationGoal, workoutGoals, workoutTemplateIds } from '../lib/flex';
@@ -47,7 +48,7 @@ export function WorkoutsScreen({ onOpenWorkout }: { onOpenWorkout: (id: string) 
           {e.gear && <p className="faint tiny">Needs: {e.gear}</p>}
           <p className="faint tiny">{e.progressionId ? `Reach ${e.repMax}${e.timed ? ' seconds' : ' reps'} on all ${e.targetSets} sets to advance when another variation is available.` : `Targets stay within ${fmtRange(e.repMin,e.repMax,e.timed)}. At the ceiling, ${e.bandResistance ? 'choose a stronger band when ready' : e.repsOnly ? 'repeat with controlled form' : 'increase difficulty or load when ready'}.`}</p>
         </details>)}
-        <button className="btn btn--primary btn--block mt16" onClick={() => onOpenWorkout(active?.id ?? store.startWorkout(template.id))}>{active ? `Resume ${active.name}` : `Start ${template.name}`}</button>
+        <button className="btn btn--primary btn--block mt16" onClick={() => { unlockAudio(); onOpenWorkout(active?.id ?? store.startWorkout(template.id)); }}>{active ? `Resume ${active.name}` : `Start ${template.name}`}</button>
       </>}
     </section> : <p className="muted">Choose a program in Settings to see its workouts.</p>}
     {cardio && <CardioLog onClose={() => setCardio(false)} />}

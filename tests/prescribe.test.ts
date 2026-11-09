@@ -15,10 +15,10 @@ describe('prescribeReps', () => {
     expect(prescribeReps({ sets: 3, repMin: 15, repMax: 30, timed: true, last: null })).toEqual([15, 15, 15]);
   });
 
-  it('every target hit → +1 on every set; otherwise +1 in total, front-loaded', () => {
+  it('every target hit increases the common target; a miss repeats it', () => {
     expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([8, 8, 8], [8, 8, 8]) })).toEqual([9, 9, 9]);
     expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([9, 9, 8], [9, 9, 9]) })).toEqual([9, 9, 9]);
-    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([10, 9, 9], [10, 10, 10]) })).toEqual([10, 10, 9]);
+    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([10, 9, 9], [10, 10, 10]) })).toEqual([10, 10, 10]);
   });
 
   it('never prescribes below the floor or above the ceiling', () => {
@@ -27,14 +27,14 @@ describe('prescribeReps', () => {
     expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([12, 12, 12], [12, 12, 12]) })).toEqual([12, 12, 12]);
   });
 
-  it('sessions without targets treat the floor as the target; incomplete sets use the last logged value', () => {
+  it('legacy sessions use the lowest result; incomplete sessions never earn an increase', () => {
     expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([10, 10, 10]) })).toEqual([11, 11, 11]);
-    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([10, 7, 7]) })).toEqual([10, 8, 8]);
-    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([9, null, null], [9, 9, 9]) })).toEqual([10, 10, 10]);
+    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([10, 7, 7]) })).toEqual([8, 8, 8]);
+    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 12, last: last([9, null, null], [9, 9, 9]) })).toEqual([9, 9, 9]);
   });
 
-  it('over-performing feeds the next target from what was actually done', () => {
-    expect(prescribeReps({ sets: 3, repMin: 5, repMax: 8, last: last([8, 7, 6], [5, 5, 5], 5) })).toEqual([8, 8, 7]);
+  it('over-performing one set does not inflate the prescription', () => {
+    expect(prescribeReps({ sets: 3, repMin: 5, repMax: 8, last: last([8, 7, 6], [5, 5, 5], 5) })).toEqual([6, 6, 6]);
   });
 
   it('after a deload the climb restarts one step above the floor, whatever was done that day', () => {
@@ -47,6 +47,13 @@ describe('prescribeReps', () => {
     expect(prescribeReps({ sets: 3, repMin: 15, repMax: 30, timed: true, last: last([15, 15, 15], [15, 15, 15], 15) })).toEqual([20, 20, 20]);
     expect(prescribeReps({ sets: 3, repMin: 15, repMax: 30, timed: true, last: last([20, 20, 15], [20, 20, 20], 15) })).toEqual([20, 20, 20]);
     expect(prescribeReps({ sets: 2, repMin: 20, repMax: 40, timed: true, last: last([25, 20], [25, 25], 20) })).toEqual([25, 25]);
+  });
+
+  it('normalizes the reported 15–11–11 split and does not lose missing-set positions', () => {
+    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 15, last: last([14, 10, 10], [10, 10, 10]) })).toEqual([11, 11, 11]);
+    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 15, last: last([15, 11, 11], [15, 11, 11]) })).toEqual([12, 12, 12]);
+    expect(prescribeReps({ sets: 3, repMin: 8, repMax: 15, last: last([15, null, 11], [15, 11, 11]) })).toEqual([11, 11, 11]);
+    expect(hitAllTargets(last([12], [12, 12, 12]))).toBe(false);
   });
 
   it('helpers', () => {

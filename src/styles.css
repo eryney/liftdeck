@@ -903,22 +903,6 @@ h2.section {
   .screen { padding-left: 24px; padding-right: 24px; }
 }
 
-/* Exercise reference cards stay local, readable at phone size, and motion-free. */
-.exercise-guide { margin: 12px 0; border: 1px solid var(--line); border-radius: 14px; background: #111b23; overflow: hidden; }
-.exercise-guide__frames { display: grid; grid-template-columns: 1fr 1fr; }
-.exercise-guide__frame { min-width: 0; padding: 8px 4px 10px; }
-.exercise-guide__frame + .exercise-guide__frame { border-left: 1px solid #293b49; }
-.exercise-guide__frame svg { width: 100%; height: auto; display: block; }
-.exercise-guide__caption { display: flex; align-items: baseline; gap: 5px; padding: 0 5px; font-size: 10px; line-height: 1.4; color: #c4d3dd; }
-.exercise-guide__caption span { font-weight: 800; color: #78bdec; }
-.exercise-guide__muscles { display: flex; align-items: center; gap: 12px; border-top: 1px solid #293b49; padding: 8px 12px; }
-.muscle-map { width: 108px; flex: 0 0 108px; height: 94px; }
-.muscle-map text { font-size: 9px; fill: #a2b3c0; }
-.guide-main, .guide-support { font-size: 10px; font-weight: 700; margin-bottom: 2px; }
-.guide-main { color: #f28e68; }
-.guide-support { color: #72b9e7; }
-.guide-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 5px; }
-.exercise-guide__cue { border-top: 1px solid #293b49; padding: 12px; margin: 0; color: #b7c8d5; line-height: 1.6; }
 .workout-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .workout-outline { padding: 12px; }
 .workout-outline summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
@@ -926,3 +910,49 @@ h2.section {
 .workout-outline__number { color: var(--faint); font-size: 12px; min-width: 16px; }
 .workout-outline[open] summary .link { color: var(--muted); }
 .wake-status { margin-top: 12px; display: block; }
+
+/* Keep the active set visually dominant; reference material opens on demand. */
+:root { --faint: #8b95a5; }
+.card--hero { background: var(--surface); }
+.ex-name { margin-top: 22px; font-size: 27px; line-height: 1.18; letter-spacing: -.6px; }
+.wk-header { padding-bottom: 12px; }
+.workout-jump { min-height: 32px; text-align: left; }
+.target-line { margin-top: 22px; }
+.set-row { min-height: 72px; }
+.set-hit { width: auto; min-width: 76px; padding: 0 14px; font-size: 16px; font-weight: 650; }
+.set-row__note { font-size: 12px; }
+.technique { border-block: 1px solid var(--line); margin-top: 24px; padding-block: 4px; }
+.technique > summary, .session-preview > summary { min-height: 48px; padding: 14px 0; font-size: 14px; cursor: pointer; color: var(--muted); }
+.session-preview { margin-top: 12px; border-top: 1px solid var(--line); }
+.session-preview .preview { margin-top: 0; }
+.exercise-guide { margin: 10px 0; background: var(--surface); border-radius: 10px; overflow: hidden; }
+.exercise-guide__frames { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.exercise-guide__frame { min-width: 0; }
+.exercise-guide__frame img { width: 100%; height: 145px; object-fit: contain; background: #090b0d; display: block; }
+.exercise-guide__caption { display: flex; gap: 7px; padding: 10px; font-size: 12px; line-height: 1.4; color: var(--text); text-align: left; }
+.exercise-guide__caption span { color: var(--accent); }
+.reference-expand { width: 100%; padding-bottom: 10px; }
+.reference-large img { height: auto; max-height: 50vh; }
+.exercise-guide__cue { padding: 14px; margin: 0; color: var(--text); line-height: 1.65; }
+.exercise-guide__muscles { border-top: 1px solid var(--line); padding: 14px; }
+.reference-footer { padding: 0 14px 14px; font-size: 12px; }
+.reference-footer a { color: var(--muted); text-underline-offset: 3px; }
+.sheet-heading { gap: 12px; margin-bottom: 8px; }
+.sheet-heading h3 { font-size: 18px; line-height: 1.4; }
+.sheet-close, .feedback-close { min-width: 44px; min-height: 44px; font-size: 25px; color: var(--muted); flex-shrink: 0; }
+.sheet { overscroll-behavior: contain; }
+.sheet:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.set-feedback { position: fixed; bottom: calc(134px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 528px; z-index: 45; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 6px 24px #0005; display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 14px; font-size: 12px; }
+.set-feedback > span { flex: 1; }
+.set-feedback .link { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.workout-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.set-row--pending { opacity: 1; }
+.set-row__label { text-transform: none; letter-spacing: 0; color: var(--muted); }
+.set-row__main { min-width: 0; gap: 10px; }
+.set-row__value { min-width: 40px; }
+.target-line { flex-wrap: wrap; row-gap: 3px; }
+.target-line__nums { white-space: nowrap; }
+@media (max-width: 360px) { .set-row__note { display: none; } .set-row__main { padding-inline: 12px; } }

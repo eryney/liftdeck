@@ -91,12 +91,15 @@ test('Full Body A end to end: pairing, exact targets, chain advance, chains view
   await page.getByRole('button', { name: 'Start Full Body A' }).click();
 
   // warm-up, first rung, chain position, pairing
+  await page.getByRole('button', { name: /Warm-up/ }).click();
   await expect(page.getByTestId('warmup')).toContainText('easy hip hinges');
   await expect(exName(page)).toHaveText('Pull-up');
   await expect(page.getByTestId('chain')).toContainText('Pull-up chain · rung 4 of 9');
   await expect(page.getByTestId('chain-basis')).toContainText('Starting rung');
   await expect(page.getByTestId('pair-note')).toContainText('Paired with Bulgarian split squat');
-  await expect(page.locator('.cue')).toContainText('Dead-hang start');
+  await page.getByText('How to · form & muscles', { exact: true }).click();
+  await expect(page.locator('.exercise-guide__cue')).toContainText('Dead-hang start');
+  await page.getByText('How to · form & muscles', { exact: true }).click();
   await expect(page.getByTestId('targets')).toContainText('5 · 5 · 5');
   await expect(page.getByText('First time · no previous data')).toBeVisible();
 
@@ -150,8 +153,8 @@ test('Full Body A end to end: pairing, exact targets, chain advance, chains view
   await page.getByRole('button', { name: 'Start something else…' }).click();
   await page.locator('.sheet .list-row', { hasText: 'Full Body A' }).click();
   await expect(exName(page)).toHaveText('Pull-up');
-  await expect(page.getByTestId('chain-basis')).toContainText('Same rung');
-  await expect(page.getByTestId('targets')).toContainText('6 · 8 · 8');
+  await expect(page.getByTestId('chain-basis')).toContainText('Same variation');
+  await expect(page.getByTestId('targets')).toContainText('6 · 6 · 6');
   await goTo(page, 'Diamond push-up');
   await expect(exName(page)).toHaveText('Diamond push-up');
   await expect(page.getByTestId('chain-basis')).toContainText('New rung');
@@ -172,14 +175,14 @@ test('a mediocre session holds the rung in neutral language; the next session as
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Full Body A ✓' })).toBeVisible();
   await expect(page.locator('.complete-card')).toContainText('Hold');
-  await expect(page.locator('.complete-card')).toContainText('same rung');
+  await expect(page.locator('.complete-card')).toContainText('+1 per set next time');
   await expect(page.locator('.complete-card')).not.toContainText(/fail|step back/i);
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.getByRole('button', { name: 'Start something else…' }).click();
   await page.locator('.sheet .list-row', { hasText: 'Full Body A' }).click();
   await expect(exName(page)).toHaveText('Pull-up');
-  await expect(page.getByTestId('chain-basis')).toContainText('Same rung');
+  await expect(page.getByTestId('chain-basis')).toContainText('Same variation');
   await expect(page.getByTestId('targets')).toContainText('6 · 6 · 6');
 });
 
@@ -232,7 +235,9 @@ test('step up/down before the first set; resume an active session after reload',
   await page.getByRole('button', { name: '↓ Easier' }).click();
   await page.getByRole('button', { name: '↓ Easier' }).click();
   await expect(exName(page)).toHaveText('Band-assisted pull-up');
-  await expect(page.getByText('Needs: pull-up bar + band')).toBeVisible();
+  await page.getByText('How to · form & muscles', { exact: true }).click();
+  await expect(page.getByText('Equipment: pull-up bar + band')).toBeVisible();
+  await page.getByText('How to · form & muscles', { exact: true }).click();
   await logOn(page, 'Band-assisted pull-up', 8);
   await expect(page.getByRole('button', { name: '↑ Harder' })).toBeDisabled();
 
@@ -306,7 +311,8 @@ test('band rows show foot setup, rep targets, and resistance guidance', async ({
   await expect(page.getByTestId('preview')).not.toContainText('Table row');
   await page.getByRole('button', { name: 'Start Full Body A' }).click();
   await goTo(page, 'Band bent-over row');
-  await expect(page.locator('.cue')).toContainText('Stand on the middle of the band');
+  await page.getByText('How to · form & muscles', { exact: true }).click();
+  await expect(page.locator('.exercise-guide__cue')).toContainText('Stand on the middle of the band');
   await expect(page.getByTestId('targets')).toContainText('8 · 8 · 8');
   await expect(page.getByRole('button', { name: 'edit added load' })).toHaveCount(0);
   await expect(page.getByText(/Band resistance · keep the same band/)).toBeVisible();
@@ -332,7 +338,7 @@ test('side planks record timed holds', async ({ page }) => {
 test('cardio and accessories share two optional sessions without counting as strength', async ({ page }) => {
   await boot(page);
   await onboard(page);
-  await expect(page.getByTestId('weekly-rhythm')).toContainText('3 full-body');
+  await expect(page.getByTestId('week-dots')).toHaveAttribute('aria-label', '0 of 3 sessions this week');
   await page.getByRole('button', { name: 'Log cardio', exact: true }).click();
   await page.getByLabel('cardio activity').selectOption('Cycle');
   await page.getByLabel('cardio minutes').fill('30');
@@ -414,7 +420,7 @@ test('Workouts shows each complete session with offline exercise guides and curr
   const first = page.locator('.workout-outline').first();
   await first.locator('summary').click();
   await expect(first.getByTestId('exercise-guide')).toHaveAttribute('data-exercise','pull-up');
-  await expect(first.locator('.exercise-guide__frames svg')).toHaveCount(2);
+  await expect(first.locator('.exercise-guide__frames img')).toHaveCount(2);
   await expect(first).toContainText('Lats');
   await first.getByTestId('exercise-guide').screenshot({ path:'test-results/guide-pull-up.png' });
   for (const [index,name] of [[1,'split-squat'],[3,'band-hinge'],[4,'band-row'],[6,'dead-bug'],[7,'side-plank']] as const) {
@@ -436,11 +442,13 @@ test('Workouts shows each complete session with offline exercise guides and curr
   await context.setOffline(true); await page.reload(); await tab(page,'Workouts').click();
   await page.locator('.workout-outline').first().locator('summary').click();
   await expect(page.locator('.workout-outline').first().getByTestId('exercise-guide')).toBeVisible();
+  await expect.poll(() => page.locator('.workout-outline').first().locator('img').evaluateAll((images) => images.length === 2 && images.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
   await context.setOffline(false);
   await page.getByRole('button',{name:'Start Full Body A',exact:true}).click();
   await expect(page.getByTestId('exercise-guide')).toHaveAttribute('data-exercise','pull-up');
   await page.getByRole('button',{name:'↑ Harder'}).click();
   await expect(page.getByTestId('exercise-guide')).toHaveAttribute('data-exercise','archer-pull-up');
+  await page.getByText('How to · form & muscles', { exact: true }).click();
   await page.getByTestId('exercise-guide').screenshot({path:'test-results/guide-archer-pull-up.png'});
 });
 
@@ -470,4 +478,61 @@ test('screen-awake preference persists and releases and reacquires when visibili
   await page.reload(); await tab(page,'Settings').click();
   await expect(page.getByRole('switch',{name:'Keep screen awake'})).not.toBeChecked();
   await expect.poll(() => page.evaluate(() => (window as any).__awake.requested)).toBe(0);
+});
+
+test('quiet workout screen, undo, exercise jump and accessible photo reference', async ({ page }) => {
+  await boot(page); await onboard(page);
+  await expect(page.locator('.session-preview')).not.toHaveAttribute('open');
+  await page.getByRole('button', { name: 'Start Full Body A' }).click();
+  await expect(page.getByTestId('wake-status')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'hit 5' })).toBeInViewport();
+  await page.getByRole('button', { name: 'hit 5' }).click();
+  await expect(exName(page)).toHaveText('Bulgarian split squat');
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(exName(page)).toHaveText('Pull-up');
+  await expect(page.locator('.set-row--done')).toHaveCount(0);
+  await expect(page.getByTestId('rest-bar')).toHaveCount(0);
+  await page.getByRole('button', { name: /Exercise 1 of/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Band shoulder press/ }).click();
+  await expect(exName(page)).toHaveText('Band shoulder press');
+  await page.getByText('How to · form & muscles', { exact: true }).click();
+  const photos = page.getByTestId('exercise-guide').locator('img');
+  await expect(photos).toHaveCount(2);
+  await expect.poll(() => photos.evaluateAll((images) => images.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await page.getByRole('button', { name: 'Enlarge Band shoulder press photos' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Enlarge Band shoulder press photos' })).toBeFocused();
+  await page.screenshot({ path: 'test-results/polish-press-reference.png', fullPage: true });
+  await page.getByText('How to · form & muscles', { exact: true }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: 'test-results/polish-press-workout.png', fullPage: true });
+});
+
+test('small phone layouts keep navigation and logging within the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await boot(page); await onboard(page);
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await fits();
+  await page.screenshot({ path: 'test-results/polish-today-small.png', fullPage: true });
+  for (const name of ['Workouts', 'Chains', 'History', 'Settings']) {
+    await tab(page, name).click(); await fits();
+    await page.screenshot({ path: `test-results/polish-${name.toLowerCase()}-small.png`, fullPage: true });
+  }
+  await tab(page, 'Today').click();
+  await page.getByRole('button', { name: 'Start Full Body A' }).click();
+  await fits();
+  await expect(page.getByRole('button', { name: 'hit 5' })).toBeInViewport();
+  await page.locator('.set-row__main').first().click();
+  await fits();
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: 'test-results/polish-picker-small.png', fullPage: true });
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Exercise 1 of 9 · 0 done ▾' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Band shoulder press/ }).click();
+  await fits();
 });

@@ -1,7 +1,5 @@
-import { wakeStatusText } from '../lib/wakeLock';
-import type { WakeStatus } from '../lib/wakeLock';
 import { ExerciseGuide } from '../components/ExerciseGuide';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { store, useAppState } from '../store/store';
 import type { ExerciseSession, WorkoutSession } from '../types';
 import { RepPicker } from '../components/RepPicker';
@@ -49,7 +47,7 @@ function nextInPair(session: WorkoutSession, idx: number): number | null {
   return loggedCountOf(members[0].e) <= mine ? members[0].i : null;
 }
 
-export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { sessionId: string; onExit: () => void; wakeStatus: WakeStatus; onRetryWake: () => void }) {
+export function WorkoutScreen({ sessionId, onExit }: { sessionId: string; onExit: () => void }) {
   const state = useAppState();
   const session = state.sessions.find((s) => s.id === sessionId);
   const [idx, setIdx] = useState(() => {
@@ -64,7 +62,17 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
   const [confirmingFinish, setConfirmingFinish] = useState(false);
   const [confirmingAbort, setConfirmingAbort] = useState(false);
   const [finished, setFinished] = useState<WorkoutSession | null>(null);
-  const [warmupOpen, setWarmupOpen] = useState<boolean | null>(null); // null = auto (open until the first set)
+  const [warmupOpen, setWarmupOpen] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [undo, setUndo] = useState<{ esId: string; exerciseId: string; si: number; idx: number; reps: number | null; label: string } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 8000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(advanceTimer.current), []);
+  function navigate(index: number) { clearTimeout(advanceTimer.current); setIdx(index); }
   const [chainOpen, setChainOpen] = useState(false);
   const [hold, setHold] = useState<{ setIdx: number; startedAt: number; totalSec: number; esId: string } | null>(null);
   const [holdNow, setHoldNow] = useState(Date.now());
@@ -116,17 +124,17 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
   if (!es) return null;
 
   const allDone = session.exercises.every(exDone);
-  const anyLogged = session.exercises.some((e) => loggedCountOf(e) > 0);
+  const totalLogged = session.exercises.reduce((n, e) => n + loggedCountOf(e), 0);
   const loggedCount = loggedCountOf(es);
   const nextSetIdx = es.sets.findIndex((s) => s.reps == null);
   const partners = es.pairGroup ? session.exercises.filter((e) => e.pairGroup === es.pairGroup && e.id !== es.id && !e.skippedReason) : [];
   const doneCount = session.exercises.filter(exDone).length;
 
-  const showWarmup = !!session.warmup?.length && (warmupOpen ?? !anyLogged);
+  const showWarmup = !!session.warmup?.length && warmupOpen;
   const isChain = !!es.progressionId && chain.length > 0;
   const down = isChain ? adjacentVariation(state.exercises, es.exerciseId, -1) : null;
   const up = isChain ? adjacentVariation(state.exercises, es.exerciseId, 1) : null;
-  const canShift = loggedCount === 0;
+  const canShift = loggedCount === 0 && !hold;
   const basis = isChain ? basisText(es) : null;
 
   function startHold(si: number, sec: number) {
@@ -148,6 +156,8 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
   function logReps(si: number, reps: number) {
     if (!session || !es) return;
     const wasLogged = es.sets[si].reps != null;
+    clearTimeout(advanceTimer.current);
+    setUndo({ esId: es.id, exerciseId: es.exerciseId, si, idx, reps: es.sets[si].reps, label: `${es.name} · Set ${si + 1} saved` });
     store.logSet(session.id, es.id, si, reps);
     setPicking(null);
     if (wasLogged) return; // editing an old set: no timer, no advance
@@ -159,14 +169,14 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
     // antagonist pair: alternate to the partner after every set
     const pair = nextInPair(fresh, idx);
     if (pair != null) {
-      setTimeout(() => setIdx(pair), 350);
+      advanceTimer.current = setTimeout(() => setIdx(pair), 350);
       return;
     }
     if (exDone(freshEs) && freshEs.sets.every((s) => s.reps != null)) {
       const after = fresh.exercises.findIndex((e, i) => i > idx && !exDone(e));
       const anywhere = fresh.exercises.findIndex((e, i) => i !== idx && !exDone(e));
       const target = after >= 0 ? after : anywhere;
-      if (target >= 0) setTimeout(() => setIdx(target), 350);
+      if (target >= 0) advanceTimer.current = setTimeout(() => setIdx(target), 350);
     }
   }
 
@@ -184,12 +194,12 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
       <div className="wk-header">
         <div className="spread">
           <div className="row">
-            <button className="btn btn--ghost btn--tiny" disabled={idx === 0} onClick={() => setIdx(idx - 1)} aria-label="previous exercise">‹</button>
+            <button className="btn btn--ghost btn--tiny" disabled={idx === 0 || !!hold} onClick={() => navigate(idx - 1)} aria-label="previous exercise">‹</button>
             <div>
               <div className="bold">{session.name}</div>
-              <div className="faint tiny">Exercise {idx + 1} of {session.exercises.length} · {doneCount} done</div>
+              <button className="workout-jump muted tiny" onClick={() => setOutlineOpen(true)}>Exercise {idx + 1} of {session.exercises.length} · {doneCount} done ▾</button>
             </div>
-            <button className="btn btn--ghost btn--tiny" disabled={idx === session.exercises.length - 1} onClick={() => setIdx(idx + 1)} aria-label="next exercise">›</button>
+            <button className="btn btn--ghost btn--tiny" disabled={idx === session.exercises.length - 1 || !!hold} onClick={() => navigate(idx + 1)} aria-label="next exercise">›</button>
           </div>
           <button className="btn btn--ghost btn--small" onClick={() => setConfirmingAbort(true)}>
             Exit
@@ -218,9 +228,7 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
         </div>
       ) : null}
 
-      <button className={`wake-status tiny ${wakeStatus === 'active' ? 'green' : 'faint'}`} onClick={onRetryWake} data-testid="wake-status">{wakeStatusText[wakeStatus]}</button>
       <h2 className="ex-name">{es.name}</h2>
-      {!es.skippedReason && <ExerciseGuide exerciseId={es.exerciseId} /> }
       {es.substitutedFor && <div className="accent tiny mt4">Swapped in for {es.substitutedFor}</div>}
 
       {/* ── chain position ── */}
@@ -230,44 +238,13 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
           <p className="muted small">{es.skippedReason}</p>
           <div className="small">Logged: {fmtRepList(es.sets.map((set) => set.reps), es.timed)}</div>
           {idx < session.exercises.length - 1 && (
-            <button className="btn btn--primary btn--block mt12" onClick={() => setIdx(idx + 1)}>Continue workout</button>
+            <button className="btn btn--primary btn--block mt12" onClick={() => navigate(idx + 1)}>Continue workout</button>
           )}
         </div>
       ) : <>
-      {isChain && (
-        <div className="mt8" data-testid="chain">
-          <button className="spread" style={{ width: '100%' }} onClick={() => setChainOpen(!chainOpen)} aria-expanded={chainOpen}>
-            <span className="muted small">
-              {progression?.name ?? 'Chain'} chain · rung {(es.level ?? 0) + 1} of {es.levelCount ?? chain.length}
-            </span>
-            <span className="link">{chainOpen ? 'Hide ladder' : 'Ladder'}</span>
-          </button>
-          <div className="ladder" aria-hidden>
-            {chain.map((c, i) => (
-              <span key={c.id} className={i < (es.level ?? 0) ? 'past' : i === (es.level ?? 0) ? 'now' : ''} />
-            ))}
-          </div>
-          {basis && <div className={`tiny ${basis.cls} mt8`} data-testid="chain-basis">{basis.text}</div>}
-          {chainOpen && (
-            <div className="rung-list card mt8" style={{ padding: '4px 14px' }}>
-              {chain.map((c, i) => (
-                <div key={c.id} className={`rung ${i === es.level ? 'rung--now' : i < (es.level ?? 0) ? 'rung--past' : 'rung--future'}`} style={{ padding: '8px 0' }}>
-                  <span className="rung__num">{i < (es.level ?? 0) ? '✓' : i + 1}</span>
-                  <span className="rung__name small">{c.name}</span>
-                </div>
-              ))}
-              {progression && <div className="faint tiny" style={{ padding: '8px 0 10px' }}>At the top: {progression.topNote}</div>}
-            </div>
-          )}
-        </div>
-      )}
-
-      {es.cue && <div className="cue">{es.cue}</div>}
-      {es.gear && <div className="faint tiny mt8">Needs: {es.gear}</div>}
-
       {partners.length > 0 && (
         <div className="muted small mt12" data-testid="pair-note">
-          ⇄ Paired with <b>{partners.map((p) => p.name).join(' and ')}</b>. One set here, rest {fmtRest(es.restSec)}, one set there, repeat.
+          ⇄ Paired with <b>{partners.map((p) => p.name).join(' and ')}</b>. Rest {fmtRest(es.restSec)} between sets.
         </div>
       )}
 
@@ -317,7 +294,7 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
           const hit = set.reps != null && goal != null && set.reps >= goal;
           return (
             <div key={i} className={`set-row ${stateCls}`} role="listitem">
-              <button className="set-row__main" onClick={() => setPicking(i)} aria-label={`set ${i + 1}${goal != null ? `, target ${goal}` : ''}`}>
+              <button className="set-row__main" disabled={!!hold} onClick={() => setPicking(i)} aria-label={`set ${i + 1}${goal != null ? `, target ${goal}` : ''}`}>
                 <span className="set-row__label">
                   Set {i + 1}{i >= es.targetSets ? '+' : ''}
                 </span>
@@ -328,7 +305,7 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
                   {set.reps != null
                     ? `${goal != null ? `target ${fmtReps(goal, es.timed)}` : ''}${set.weight > 0 ? ` · +${trimNum(set.weight)} lb` : ''}`
                     : i === nextSetIdx
-                      ? 'tap for a different number'
+                      ? 'Edit reps'
                       : ''}
                 </span>
               </button>
@@ -339,7 +316,7 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
                   </button>
                 ) : (
                   <button className="set-hit" onClick={() => logReps(i, goal)} aria-label={`hit ${goal}`}>
-                    ✓
+                    Log {goal}
                   </button>
                 )
               )}
@@ -372,12 +349,44 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
         <div className="muted small mt12">First time · no previous data</div>
       )}
 
+      <details className="technique" key={es.exerciseId}>
+        <summary>How to · form & muscles</summary>
+        <ExerciseGuide exerciseId={es.exerciseId} showCue />
+        {state.exercises.find((e) => e.id === es.exerciseId)?.custom && es.cue && <p className="small">{es.cue}</p>}
+        {es.gear && <p className="muted small">Equipment: {es.gear}</p>}
+        {es.repsOnly && <p className="muted small">Build controlled reps or hold time. At the top of the range, repeat with steady form.</p>}
+        {es.bandResistance && <p className="muted small">Band resistance · keep the same band and grip between sessions. At the rep ceiling on the final variation, use a stronger band and log the reps you complete.</p>}
+      </details>
+      {isChain && (
+        <div className="mt8" data-testid="chain">
+          <button className="spread" style={{ width: '100%' }} onClick={() => setChainOpen(!chainOpen)} aria-expanded={chainOpen}>
+            <span className="muted small">
+              {progression?.name ?? 'Chain'} chain · rung {(es.level ?? 0) + 1} of {es.levelCount ?? chain.length}
+            </span>
+            <span className="link">{chainOpen ? 'Hide ladder' : 'Ladder'}</span>
+          </button>
+          <div className="ladder" aria-hidden>
+            {chain.map((c, i) => (
+              <span key={c.id} className={i < (es.level ?? 0) ? 'past' : i === (es.level ?? 0) ? 'now' : ''} />
+            ))}
+          </div>
+          {basis && <div className={`tiny ${basis.cls} mt8`} data-testid="chain-basis">{basis.text}</div>}
+          {chainOpen && (
+            <div className="rung-list card mt8" style={{ padding: '4px 14px' }}>
+              {chain.map((c, i) => (
+                <div key={c.id} className={`rung ${i === es.level ? 'rung--now' : i < (es.level ?? 0) ? 'rung--past' : 'rung--future'}`} style={{ padding: '8px 0' }}>
+                  <span className="rung__num">{i < (es.level ?? 0) ? '✓' : i + 1}</span>
+                  <span className="rung__name small">{c.name}</span>
+                </div>
+              ))}
+              {progression && <div className="faint tiny" style={{ padding: '8px 0 10px' }}>At the top: {progression.topNote}</div>}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ── load ── */}
-      {es.repsOnly ? (
-        <div className="card mt12 small muted">Floor core · build controlled reps or hold time. At the top of the range, repeat with steady form.</div>
-      ) : es.bandResistance ? (
-        <div className="card mt12 small muted">Band resistance · keep the same band and grip between sessions. At the rep ceiling on the final variation, use a stronger band and log the reps you complete.</div>
-      ) : <button className="row mt12" onClick={() => setEditingWeight(true)} aria-label="edit added load">
+      {!es.repsOnly && !es.bandResistance && <button className="row mt12" onClick={() => setEditingWeight(true)} aria-label="edit added load">
         <span className="muted small">{es.weight > 0 ? `Added load +${trimNum(es.weight)} ${state.settings.units}` : 'Bodyweight'}</span>
         <span className="link">{es.weight > 0 ? 'Change' : '+ add load'}</span>
         {es.variationBasis === 'top' && es.weight === es.suggestedWeight && es.weight > 0 && <span className="pill pill--green">load up</span>}
@@ -402,7 +411,7 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
             − Set
           </button>
         )}
-        <button className="btn btn--ghost btn--small grow" onClick={() => setSubstituting(true)}>
+        <button className="btn btn--ghost btn--small grow" disabled={!!hold} onClick={() => setSubstituting(true)}>
           Swap
         </button>
       </div>
@@ -424,6 +433,16 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
       )}
       <div style={{ height: 80 }} />
 
+      {undo && session.exercises.some((e) => e.id === undo.esId && e.exerciseId === undo.exerciseId) && <div className="set-feedback" role="status"><span>{undo.label}</span><button className="link" onClick={() => {
+        clearTimeout(advanceTimer.current);
+        store.logSet(session.id, undo.esId, undo.si, undo.reps);
+        store.clearRest(); navigate(undo.idx); setUndo(null);
+      }}>Undo</button><button className="feedback-close" aria-label="Dismiss saved set" onClick={() => setUndo(null)}>×</button></div>}
+      {outlineOpen && <Sheet title={session.name} onClose={() => setOutlineOpen(false)}>
+        {session.exercises.map((e, i) => <button className="list-row" key={e.id} disabled={!!hold} onClick={() => { navigate(i); setOutlineOpen(false); }}>
+          <span className="muted">{i + 1}</span><span className="grow">{e.name}</span><span className="muted small">{exDone(e) ? '✓' : `${loggedCountOf(e)}/${e.targetSets}`}</span>
+        </button>)}
+      </Sheet>}
       {picking != null && (
         <RepPicker
           exerciseName={es.name}
@@ -515,7 +534,7 @@ export function WorkoutScreen({ sessionId, onExit, wakeStatus, onRetryWake }: { 
           >
             Discard this workout
           </button>
-          {loggedCount > 0 && <div className="center faint tiny mt8">Discarding deletes {loggedCount} logged set(s) from today.</div>}
+          {totalLogged > 0 && <div className="center faint tiny mt8">Discarding deletes {totalLogged} logged set(s) from today.</div>}
         </Sheet>
       )}
 
@@ -565,7 +584,7 @@ function CompletionOverlay({ session, onDone }: { session: WorkoutSession; onDon
                       {es.result === 'increase' && next && <>next: {next.name}</>}
                       {es.result === 'increase' && !next && <>top of chain · {es.bandResistance ? 'stronger band' : 'add load'}</>}
                       {es.result === 'reduce' && prev && <>try: {prev.name}</>}
-                      {!es.deload && (es.result === 'hold' || es.result === 'keep') && <>same rung · +1 next time</>}
+                      {!es.deload && (es.result === 'hold' || es.result === 'keep') && <>{hitAllTargets(es) ? (es.timed ? '+5s per set next time' : '+1 per set next time') : 'repeat this target next time'}</>}
                       {es.deload && <>restart just above the floor</>}
                       {es.result === 'incomplete' && complete === false && <>no decision</>}
                     </>
@@ -573,7 +592,7 @@ function CompletionOverlay({ session, onDone }: { session: WorkoutSession; onDon
                     <>
                       {es.result === 'increase' && (es.repsOnly ? <>repeat with steady form</> : es.bandResistance ? <>try a stronger band</> : <>next: +{trimNum(es.weight + es.increment)} lb</>)}
                       {es.result === 'reduce' && (es.repsOnly ? <>shorten the range or hold</> : es.bandResistance ? <>try a lighter band</> : <>try: +{trimNum(Math.max(0, es.weight - es.increment))} lb</>)}
-                      {(es.result === 'hold' || es.result === 'keep') && <>same load · +1 next time</>}
+                      {(es.result === 'hold' || es.result === 'keep') && <>{hitAllTargets(es) ? (es.timed ? '+5s per set next time' : '+1 per set next time') : 'repeat this target next time'}</>}
                       {es.result === 'incomplete' && complete === false && <>no decision</>}
                     </>
                   )}
@@ -582,7 +601,7 @@ function CompletionOverlay({ session, onDone }: { session: WorkoutSession; onDon
             </div>
           );
         })}
-        {held.length > 0 && advanced.length === 0 && <div className="muted small mt16">Holding a rung is normal. Each session adds a rep until the ceiling falls.</div>}
+        {held.length > 0 && advanced.length === 0 && <div className="muted small mt16">Meet every set’s target to increase it next time.</div>}
         <button className="btn btn--green btn--block mt24" onClick={onDone}>
           Done
         </button>

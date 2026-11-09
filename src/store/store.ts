@@ -96,7 +96,7 @@ export class Store {
     await bulkPut('exercises', EXERCISE_LIBRARY);
     await bulkPut('templates', SEED_TEMPLATES);
     await put('plans', SEED_PLAN);
-    await put('settings', { ...defaultSettings(), seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER] } satisfies AppSettings);
+    await put('settings', { ...defaultSettings(), seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER, 'steady-targets-v1'] } satisfies AppSettings);
   }
 
   /**
@@ -186,6 +186,20 @@ export class Store {
       }
       await put('plans', SEED_PLAN);
       markers.add(FULL_BODY_MARKER);
+      settings.seedMarkers = [...markers];
+    }
+    if (!markers.has('steady-targets-v1')) {
+      const current = await loadAll();
+      for (const session of current.sessions.filter((s) => s.status === 'active')) {
+        const exercises = session.exercises.map((es) => {
+          if (es.skippedReason || es.deload || es.sets.some((s) => s.reps != null)) return es;
+          const previous = lastPerformance(current.sessions, es.exerciseId, session.startedAt)?.es;
+          const last = previous?.weight === es.weight ? previous : null;
+          return { ...es, targetReps: prescribeReps({ sets: es.targetSets, repMin: es.repMin, repMax: es.repMax, timed: es.timed, last }) };
+        });
+        await put('sessions', { ...session, exercises });
+      }
+      markers.add('steady-targets-v1');
       settings.seedMarkers = [...markers];
     }
     if (JSON.stringify(settings) !== before) await put('settings', settings);

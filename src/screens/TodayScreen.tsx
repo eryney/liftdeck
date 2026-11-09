@@ -3,7 +3,6 @@ import { store, useAppState } from '../store/store';
 import { formatShort, todayISO, WEEKDAY_NAMES, weekdayIndex } from '../lib/dates';
 import { unlockAudio } from '../lib/sound';
 import { CardioLog } from '../components/CardioLog';
-import { TPL_FA } from '../data/fullBodyPlan';
 import { Sheet } from '../components/Sheet';
 import { weightTrend } from '../lib/body';
 import { foundationStreak, rotationGoal, weekAttainment, workoutGoals, workoutTemplateIds, strengthTemplateIds, optionalTemplateIds } from '../lib/flex';
@@ -90,14 +89,6 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: (sessionId: stri
         )}
       </div>
 
-      <p className="muted small mt12">Upright bar work + bands · core work comes off the bar.</p>
-      {rot?.templateIds.includes(TPL_FA) && (
-        <div className="card mt12 small" data-testid="weekly-rhythm">
-          <div className="bold">{rot.target} full-body sessions{optionalGoal ? ` + 0–${optionalGoal.max ?? optionalGoal.target} optional sessions` : ''}</div>
-          <div className="muted mt4">Example: strength Mon / Wed / Fri; accessories or cardio Tue / Thu. Leave a recovery day between strength sessions.</div>
-        </div>
-      )}
-
       {/* ── next up ── */}
       <div className="card card--hero mt16" data-testid="recommended">
         {active ? (
@@ -120,7 +111,7 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: (sessionId: stri
             <button className="btn btn--primary btn--block mt16" onClick={() => start(primaryTpl.id)}>
               Start {primaryTpl.name}
             </button>
-            {preview.length > 0 && <Preview preview={preview} stalls={stalls} />}
+            {preview.length > 0 && <details className="session-preview"><summary>{preview.length} exercises · View session</summary><Preview preview={preview} stalls={stalls} /></details>}
           </>
         ) : (
           <>
@@ -142,7 +133,7 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: (sessionId: stri
       {optionalGoal && !active && (
         <div className="card mt12" data-testid="optional-sessions">
           <div className="bold">Accessories or cardio</div>
-          <div className="muted small mt4">{rec.optional?.count ?? 0} of {optionalGoal.max ?? optionalGoal.target} optional sessions this week · separate from strength</div>
+          <div className="muted small mt4">{rec.optional?.count ?? 0} of {optionalGoal.max ?? optionalGoal.target} optional sessions this week</div>
           {(rec.optional?.count ?? 0) < (optionalGoal.max ?? Infinity) && optionalTemplates.map((t) => (
             <button key={t.id} className="btn btn--ghost btn--block mt8" onClick={() => start(t.id)}>
               {t.activityType === 'cardio' ? 'Log cardio' : `Start ${t.name}`}
@@ -177,7 +168,7 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: (sessionId: stri
         </button>
       )}
 
-      <div className="stat-grid">
+      {(streak > 0 || bw) && <div className="stat-grid">
         <div className="stat">
           <div className="num">{streak}</div>
           <div className="lbl">weeks in a row at {rot?.minimum ?? 3}+ sessions</div>
@@ -188,14 +179,14 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: (sessionId: stri
             {bw ? (
               <>
                 lb · 7-day average
-                {bw.change7 != null && <span className={bw.change7 <= 0 ? ' green' : ' amber'}> {bw.change7 > 0 ? '+' : ''}{bw.change7} / wk</span>}
+                {bw.change7 != null && <span className="muted"> {bw.change7 > 0 ? '+' : ''}{bw.change7} / wk</span>}
               </>
             ) : (
               'log a weigh-in under History'
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       {loggingCardio && <CardioLog onClose={() => setLoggingCardio(false)} />}
 

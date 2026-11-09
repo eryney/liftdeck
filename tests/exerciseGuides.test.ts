@@ -2,28 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISE_LIBRARY } from '../src/data/exercises';
 import { exerciseGuide } from '../src/data/exerciseGuides';
 
-describe('exercise reference diagrams', () => {
-  it('covers every bundled exercise with two drawable frames and named muscle groups', () => {
+describe('exercise references', () => {
+  it('has specific cues and muscles for every bundled exercise; photo references use local assets', () => {
     for (const exercise of EXERCISE_LIBRARY) {
-      const guide = exerciseGuide(exercise.id);
+      const guide = exerciseGuide(exercise.id)!;
       expect(guide, exercise.id).not.toBeNull();
-      expect(guide!.frames, exercise.id).toHaveLength(2);
-      expect(guide!.main.length, exercise.id).toBeGreaterThan(0);
-      expect(guide!.detail, exercise.id).toBe(exercise.cue);
-      for (const frame of guide!.frames) {
-        const pose = frame.pose;
-        const points = [pose.head,pose.shoulder,pose.hip,...pose.arms.flat(),...pose.legs.flat(),...frame.props.flatMap((p) => p.points)];
-        for (const [x,y] of points) { expect(Number.isFinite(x) && Number.isFinite(y), exercise.id).toBe(true); expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(200); expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(166); }
+      expect(guide.main.length, exercise.id).toBeGreaterThan(0);
+      expect(guide.detail, exercise.id).toBe(exercise.cue);
+      if (guide.photos) {
+        expect(guide.photos).toHaveLength(2);
+        for (const photo of guide.photos) { expect(photo.src).toMatch(/^exercises\/.+\/[01]\.jpg$/); expect(photo.label.length).toBeGreaterThan(0); }
       }
     }
   });
-  it('distinguishes equipment, one-arm variations, and the direction of negative reps', () => {
-    expect(exerciseGuide('one-arm-pull-up')!.frames).not.toEqual(exerciseGuide('pull-up')!.frames);
-    expect(exerciseGuide('bulgarian-split-squat-bw')!.frames[1].props.length).toBeGreaterThan(0);
-    expect(exerciseGuide('split-squat')!.frames[1].props).toHaveLength(0);
-    expect(exerciseGuide('negative-pull-up')!.frames[0].pose).toEqual(exerciseGuide('pull-up')!.frames[1].pose);
+  it('uses matching band equipment, reverses negative reps, and leaves unmatched variations with written instructions', () => {
+    expect(exerciseGuide('band-shoulder-press')!.photos![0].src).toContain('Shoulder_Press_-_With_Bands');
+    expect(exerciseGuide('negative-pull-up')!.photos![0].src).toBe(exerciseGuide('pull-up')!.photos![1].src);
+    expect(exerciseGuide('bulgarian-split-squat-bw')!.photos).toBeUndefined();
     expect(exerciseGuide('band-row-paused')!.detail).toContain('2 s');
-    expect(exerciseGuide('band-row-slow')!.detail).toContain('4 s');
     expect(exerciseGuide('ex_custom')).toBeNull();
   });
 });
