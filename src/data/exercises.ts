@@ -25,7 +25,7 @@ const build = (rows: Row[]): Exercise[] => {
   return rows.map(([id, name, category, flags, chain, gear, cue]) => {
     const ex: Exercise = { id, name, category, equipment: flags.band ? 'band' : 'bodyweight', bodyweight: true, cue };
     if (flags.band && chain !== 'pull' && chain !== 'chin') ex.bandResistance = true;
-    if (flags.repsOnly) ex.repsOnly = true;
+    if (!ex.bandResistance || flags.repsOnly) ex.repsOnly = true;
     if (flags.perSide) ex.perSide = true;
     if (flags.timed) ex.timed = true;
     if (gear) ex.gear = gear;
@@ -118,7 +118,7 @@ export const EXERCISE_LIBRARY: Exercise[] = build([
 
   // ── SQUAT CHAIN · single-leg squat ─────────────────────────────────────────────────────────
   ['bodyweight-squat', 'Bodyweight squat', 'Quads', {}, 'squat', null, 'Full depth, heels down, knees out. 3-s descent to make it count.'],
-  ['split-squat', 'Split squat', 'Quads', { perSide: true }, 'squat', null, 'Long stance, back knee to just above the floor, torso tall. Front shin stays near vertical.'],
+  ['split-squat', 'Split squat', 'Quads', { perSide: true }, 'squat', null, 'Use a comfortable split stance. Lower the back knee toward the floor while the front knee tracks over the toes. Keep the front heel planted and use the deepest controlled range you can repeat.'],
   ['bulgarian-split-squat-bw', 'Bulgarian split squat', 'Quads', { perSide: true }, 'squat', 'chair', 'Rear foot on a chair. Sink straight down, front knee tracks over the toes. Slow 3-s descent.'],
   ['assisted-pistol-squat', 'Assisted pistol squat', 'Quads', { perSide: true }, 'squat', 'doorframe or pole', 'Hold a doorframe lightly for balance. Sit all the way down on one leg, drive up.'],
   ['pistol-squat', 'Pistol squat', 'Quads', { perSide: true }, 'squat', null, 'Free leg straight out front, sit all the way down and stand without touching down.'],
@@ -201,7 +201,11 @@ export const EXERCISE_LIBRARY: Exercise[] = build([
   ['band-chest-press', 'Band chest press', 'Chest', { band: true }, null, 'band around upper back', 'Wrap the band across your upper back, below your neck. Press your hands forward from chest height, then return slowly.'],
   ['band-shoulder-press', 'Band shoulder press', 'Shoulders', { band: true }, null, 'band under both feet', 'Stand on the band, hands at shoulder height. Brace your trunk and press overhead without arching your lower back.'],
   ['band-front-squat', 'Band front squat', 'Quads', { band: true }, null, 'band under both feet', 'Stand on the band and hold the ends at shoulder height. Squat with heels down, then stand. Keep the band off your neck.'],
-  ['band-romanian-deadlift', 'Band Romanian deadlift', 'Hamstrings', { band: true }, null, 'band under both feet', 'Stand on the band with soft knees. Push your hips back, keep your back neutral, then stand by driving your hips forward.'],
+  // Hip hinges progress separately from the knee-flexion (Nordic / leg curl) chain.
+  ['band-romanian-deadlift', 'Band Romanian deadlift', 'Hamstrings', { band: true }, 'rdl', 'band under both feet', 'Stand on the band and hold the ends. Soften your knees, push your hips back until you feel a hamstring stretch, then stand by driving your hips forward. Keep your spine neutral and tension in the band through the working range.'],
+  ['band-kickstand-romanian-deadlift', 'Band kickstand Romanian deadlift', 'Hamstrings', { band: true, perSide: true }, 'rdl', 'band under front foot', 'Place the band under your front midfoot and hold the ends. Set the other toes a short step behind for balance, with most of your weight on the front leg. Soften the front knee and push your hips back with hips square. Stand through the front leg. Complete both sides; log the lower rep count. Adjust band tension to stay in range.'],
+  ['band-single-leg-romanian-deadlift', 'Band single-leg Romanian deadlift', 'Hamstrings', { band: true, perSide: true }, 'rdl', 'band under working foot; wall or sturdy support within reach', 'Secure the band under your working midfoot. Hold it in one or both hands and use light fingertip support if needed. Soften the standing knee, send the other leg back, and hinge until the working hamstring stretches. Keep hips square and spine neutral, then stand tall. Complete both sides; log the lower rep count. Adjust band tension so the working leg is challenged within the rep range.'],
+  ['band-resisted-push-up', 'Band-resisted push-up', 'Chest', { band: true }, null, 'band across upper back, held under palms', 'Run the band across your upper back below the neck and secure each end under a palm. Start in a straight-body push-up position. Lower your chest toward the floor, then press to full arm extension. Choose band tension that lets you keep the same range on every rep.'],
   ['band-overhead-triceps-extension', 'Band overhead triceps extension', 'Triceps', { band: true, perSide: true }, null, 'band', 'Hold one end behind your lower back and the other behind your head. Keep the upper elbow pointed up, straighten that arm, and lower slowly. Repeat on the other side.'],
   ['band-pallof-press', 'Band Pallof press', 'Core', { perSide: true, band: true }, null, 'band anchored at chest height', 'Side-on to the anchor, press the band straight out and back. Hips do not rotate.'],
 ]);

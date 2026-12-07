@@ -7,7 +7,7 @@ import type { TemplateExercise, WorkoutPlan, WorkoutTemplate } from '../types';
 // sessions a week in a fixed rotation UPPER A → LOWER A → UPPER B → LOWER B, so every muscle is trained
 // twice a week with 12–18 hard sets. Progressive overload comes from the progression chains
 // (data/exercises.ts): reach the rep ceiling on every prescribed set → the next session serves the next
-// variation. At the top of a chain, add load with a backpack.
+// variation. At the top of a chain, use band tension or controlled tempo.
 //
 // Evidence the numbers lean on:
 //   · strength is best served by hard sets of ~5–8 on the primary movements, hypertrophy is similar from

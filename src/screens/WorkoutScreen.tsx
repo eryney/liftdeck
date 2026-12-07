@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { store, useAppState } from '../store/store';
 import type { ExerciseSession, WorkoutSession } from '../types';
 import { RepPicker } from '../components/RepPicker';
-import { WeightEditor } from '../components/WeightEditor';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { Confirm, Sheet } from '../components/Sheet';
 import { fmtRange, fmtRepList, fmtReps, trimNum } from '../lib/format';
@@ -56,7 +55,6 @@ export function WorkoutScreen({ sessionId, onExit }: { sessionId: string; onExit
     return first >= 0 ? first : 0;
   });
   const [picking, setPicking] = useState<number | null>(null); // set index
-  const [editingWeight, setEditingWeight] = useState(false);
   const [substituting, setSubstituting] = useState(false);
   const [subChoice, setSubChoice] = useState<string | null>(null);
   const [confirmingFinish, setConfirmingFinish] = useState(false);
@@ -287,6 +285,9 @@ export function WorkoutScreen({ sessionId, onExit }: { sessionId: string; onExit
         </div>
       ) : null}
 
+      {!es.deload && <p className="faint tiny">{es.timed ? 'Hold with steady form and stop when you lose position.' : 'Aim to finish with 1–3 clean reps left. Log your actual reps if they differ from the target.'}</p>}
+      {es.perSide && <p className="faint tiny" data-testid="per-side-note">Complete both sides, then log the {es.timed ? 'shorter hold' : 'lower rep count'}. Rest between sides if needed.</p>}
+
       <div role="list" aria-label="sets">
         {es.sets.map((set, i) => {
           const stateCls = set.reps != null ? 'set-row--done' : i === nextSetIdx ? 'set-row--next' : 'set-row--pending';
@@ -344,7 +345,7 @@ export function WorkoutScreen({ sessionId, onExit }: { sessionId: string; onExit
           {lastLabel && lastLabel.text && <span className={lastLabel.cls}> · {lastLabel.text.toLowerCase()}</span>}
         </div>
       ) : es.fromName ? (
-        <div className="muted small mt12">First time on this rung. Last time you did {es.fromName}. If a set falls short, finish it on {es.fromName} and log what you got here.</div>
+        <div className="muted small mt12">First time on this rung. Last time you did {es.fromName}. Log only reps completed on this variation. If it feels too hard, choose an easier rung before logging your first set.</div>
       ) : (
         <div className="muted small mt12">First time · no previous data</div>
       )}
@@ -355,7 +356,7 @@ export function WorkoutScreen({ sessionId, onExit }: { sessionId: string; onExit
         {state.exercises.find((e) => e.id === es.exerciseId)?.custom && es.cue && <p className="small">{es.cue}</p>}
         {es.gear && <p className="muted small">Equipment: {es.gear}</p>}
         {es.repsOnly && <p className="muted small">Build controlled reps or hold time. At the top of the range, repeat with steady form.</p>}
-        {es.bandResistance && <p className="muted small">Band resistance · keep the same band and grip between sessions. At the rep ceiling on the final variation, use a stronger band and log the reps you complete.</p>}
+        {es.bandResistance && <p className="muted small">Keep the same band, grip and range between sessions. If the ceiling feels easy, use a stronger band or a harder variation. After changing resistance, log your actual reps even if they fall below the target.</p>}
       </details>
       {isChain && (
         <div className="mt8" data-testid="chain">
@@ -384,13 +385,6 @@ export function WorkoutScreen({ sessionId, onExit }: { sessionId: string; onExit
           )}
         </div>
       )}
-
-      {/* ── load ── */}
-      {!es.repsOnly && !es.bandResistance && <button className="row mt12" onClick={() => setEditingWeight(true)} aria-label="edit added load">
-        <span className="muted small">{es.weight > 0 ? `Added load +${trimNum(es.weight)} ${state.settings.units}` : 'Bodyweight'}</span>
-        <span className="link">{es.weight > 0 ? 'Change' : '+ add load'}</span>
-        {es.variationBasis === 'top' && es.weight === es.suggestedWeight && es.weight > 0 && <span className="pill pill--green">load up</span>}
-      </button>}
 
       <div className="row mt16">
         {isChain && (
@@ -454,21 +448,6 @@ export function WorkoutScreen({ sessionId, onExit }: { sessionId: string; onExit
           current={es.sets[picking]?.reps ?? null}
           onPick={(r) => logReps(picking, r)}
           onClose={() => setPicking(null)}
-        />
-      )}
-
-      {editingWeight && (
-        <WeightEditor
-          name={es.name}
-          weight={es.weight}
-          increment={es.increment}
-          suggested={es.suggestedWeight}
-          unit={state.settings.units}
-          onSave={(w) => {
-            store.setExerciseWeight(session.id, es.id, w);
-            setEditingWeight(false);
-          }}
-          onClose={() => setEditingWeight(false)}
         />
       )}
 
@@ -582,7 +561,7 @@ function CompletionOverlay({ session, onDone }: { session: WorkoutSession; onDon
                   {es.skippedReason ? <>logged before setup update</> : isChain ? (
                     <>
                       {es.result === 'increase' && next && <>next: {next.name}</>}
-                      {es.result === 'increase' && !next && <>top of chain · {es.bandResistance ? 'stronger band' : 'add load'}</>}
+                      {es.result === 'increase' && !next && <>top of chain · {es.bandResistance ? 'stronger band' : 'controlled tempo'}</>}
                       {es.result === 'reduce' && prev && <>try: {prev.name}</>}
                       {!es.deload && (es.result === 'hold' || es.result === 'keep') && <>{hitAllTargets(es) ? (es.timed ? '+5s per set next time' : '+1 per set next time') : 'repeat this target next time'}</>}
                       {es.deload && <>restart just above the floor</>}
@@ -590,8 +569,8 @@ function CompletionOverlay({ session, onDone }: { session: WorkoutSession; onDon
                     </>
                   ) : (
                     <>
-                      {es.result === 'increase' && (es.repsOnly ? <>repeat with steady form</> : es.bandResistance ? <>try a stronger band</> : <>next: +{trimNum(es.weight + es.increment)} lb</>)}
-                      {es.result === 'reduce' && (es.repsOnly ? <>shorten the range or hold</> : es.bandResistance ? <>try a lighter band</> : <>try: +{trimNum(Math.max(0, es.weight - es.increment))} lb</>)}
+                      {es.result === 'increase' && (es.repsOnly ? <>repeat with steady form</> : es.bandResistance ? <>try a stronger band</> : <>choose a harder variation</>)}
+                      {es.result === 'reduce' && (es.repsOnly ? <>shorten the range or hold</> : es.bandResistance ? <>try a lighter band</> : <>try an easier variation</>)}
                       {(es.result === 'hold' || es.result === 'keep') && <>{hitAllTargets(es) ? (es.timed ? '+5s per set next time' : '+1 per set next time') : 'repeat this target next time'}</>}
                       {es.result === 'incomplete' && complete === false && <>no decision</>}
                     </>

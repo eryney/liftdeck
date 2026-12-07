@@ -130,9 +130,12 @@ const REFERENCES: Record<string, Omit<ExerciseGuideData, 'detail'>> = {
   "band-seated-row": {"main": ["Lats", "Upper back"], "supporting": ["Biceps"]},
   "band-pull-apart": {"main": ["Upper back", "Shoulders"], "supporting": [], "photos": [{"src": "exercises/Band_Pull_Apart/0.jpg", "label": "Arms forward"}, {"src": "exercises/Band_Pull_Apart/1.jpg", "label": "Pull apart"}]},
   "band-chest-press": {"main": ["Chest"], "supporting": ["Triceps", "Shoulders"]},
+  "band-resisted-push-up": {"main": ["Chest"], "supporting": ["Triceps", "Shoulders", "Abdominals"]},
   "band-shoulder-press": {"main": ["Shoulders"], "supporting": ["Triceps", "Abdominals"], "photos": [{"src": "exercises/Shoulder_Press_-_With_Bands/0.jpg", "label": "Hands at shoulders"}, {"src": "exercises/Shoulder_Press_-_With_Bands/1.jpg", "label": "Press overhead"}]},
   "band-front-squat": {"main": ["Quads", "Glutes"], "supporting": ["Hamstrings", "Abdominals"]},
   "band-romanian-deadlift": {"main": ["Hamstrings", "Glutes"], "supporting": ["Spinal erectors", "Abdominals"]},
+  "band-kickstand-romanian-deadlift": {"main": ["Hamstrings", "Glutes"], "supporting": ["Spinal erectors", "Abdominals", "Hip stabilizers"]},
+  "band-single-leg-romanian-deadlift": {"main": ["Hamstrings", "Glutes"], "supporting": ["Spinal erectors", "Abdominals", "Hip stabilizers"]},
   "band-overhead-triceps-extension": {"main": ["Triceps"], "supporting": []},
   "band-pallof-press": {"main": ["Abdominals", "Obliques"], "supporting": []}
 };

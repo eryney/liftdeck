@@ -59,7 +59,7 @@ describe('fresh install', () => {
     expect(s.state.exercises).toHaveLength(EXERCISE_LIBRARY.length);
     expect(s.state.exercises.find((e) => e.id === 'pull-up')).toMatchObject({ progressionId: 'pull', level: 3 });
     expect(s.state.exercises.find((e) => e.id === 'tuck-front-lever')).toMatchObject({ progressionId: 'frontlever', timed: true });
-    expect(s.state.settings).toMatchObject({ schemaVersion: SCHEMA_VERSION, onboarded: false, seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER, 'steady-targets-v1'] });
+    expect(s.state.settings).toMatchObject({ schemaVersion: SCHEMA_VERSION, onboarded: false, seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER, 'steady-targets-v1', 'strength-hypertrophy-v1', 'bodyweight-bands-no-added-load-v1'] });
     const s2 = new Store();
     await s2.init();
     expect(s2.state.plans).toHaveLength(1);
@@ -219,7 +219,7 @@ describe('progression by variation (chains)', () => {
     push = sessionOf(s, id).exercises[1];
     expect(push).toMatchObject({ exerciseId: 'diamond-push-up', variationBasis: 'hold', targetReps: [6, 6, 6] });
     s.abortWorkout(id);
-    // top of chain by hand, max it, next time it is 'top' and the backpack suggestion steps up
+    // At the top, bodyweight work stays unweighted and rep targets remain bounded.
     id = s.startWorkout(TPL_UA, '2026-09-07');
     push = sessionOf(s, id).exercises[1];
     for (let k = 0; k < 10; k++) s.shiftVariation(id, push.id, 1);
@@ -228,7 +228,7 @@ describe('progression by variation (chains)', () => {
     for (let i = 0; i < 3; i++) s.logSet(id, push.id, i, 8);
     s.finishWorkout(id);
     id = s.startWorkout(TPL_UA, '2026-09-09');
-    expect(sessionOf(s, id).exercises[1]).toMatchObject({ exerciseId: 'one-arm-push-up', variationBasis: 'top', weight: 5, suggestedWeight: 5, targetReps: [5, 5, 5] });
+    expect(sessionOf(s, id).exercises[1]).toMatchObject({ exerciseId: 'one-arm-push-up', variationBasis: 'top', weight: 0, suggestedWeight: 0, targetReps: [6, 6, 6] });
   });
 
   it('two consecutive below-range exposures step back one rung; stepping down by hand sticks', async () => {
@@ -316,7 +316,7 @@ describe('exact rep targets', () => {
     s.shiftVariation(id, pull.id, -1);
     expect(sessionOf(s, id).exercises[0]).toMatchObject({ exerciseId: 'pull-up', targetReps: [7, 7, 7] });
     s.setExerciseWeight(id, sessionOf(s, id).exercises[0].id, 10);
-    expect(sessionOf(s, id).exercises[0].targetReps).toEqual([5, 5, 5]);
+    expect(sessionOf(s, id).exercises[0]).toMatchObject({ weight: 0, targetReps: [7, 7, 7] });
   });
 });
 
@@ -425,7 +425,9 @@ describe('band rows upgrade and progression', () => {
     });
     expect(upgraded.templateById(TPL_UA)!.exercises[0]).toEqual(legacy.exercises[0]);
     expect(sessionOf(upgraded, completed.id)).toEqual(completed);
-    expect(sessionOf(upgraded, active.id)).toEqual(active);
+    expect(sessionOf(upgraded, active.id).exercises[0]).toMatchObject(active.exercises[0]);
+    expect(sessionOf(upgraded, active.id).exercises[0].skippedReason).toContain('Previously logged sets are preserved');
+    expect(sessionOf(upgraded, active.id).exercises[1]).toMatchObject({ exerciseId: 'table-row', repsOnly: true, weight: 0, targetSets: 2 });
     expect(upgraded.previewWorkout(TPL_UA)[3]).toMatchObject({ exerciseId: 'band-bent-over-row', variationBasis: 'start', weight: 0 });
     expect(upgraded.state.settings.seedMarkers).toContain(BAND_ROWS_MARKER);
 
@@ -450,7 +452,7 @@ describe('band rows upgrade and progression', () => {
     }
   });
 
-  it('uses band resistance for manual swaps and restores load controls for bodyweight moves', async () => {
+  it('keeps manual swaps within band resistance or bodyweight progression', async () => {
     const s = new Store();
     await initSplitFixture(s);
     const id = s.startWorkout(TPL_UA);
@@ -459,7 +461,7 @@ describe('band rows upgrade and progression', () => {
     expect(sessionOf(s, id).exercises[3]).toMatchObject({ bandResistance: true, weight: 0, increment: 0 });
     s.substituteExercise(id, row.id, 'pull-up', false);
     expect(sessionOf(s, id).exercises[3].bandResistance).toBeUndefined();
-    expect(sessionOf(s, id).exercises[3].increment).toBe(5);
+    expect(sessionOf(s, id).exercises[3]).toMatchObject({ increment: 0, repsOnly: true, weight: 0 });
   });
 });
 

@@ -33,13 +33,13 @@ function useChainStatus(): ChainStatus[] {
     return PROGRESSIONS.map((p): ChainStatus => {
       const rungs = chainLevels(state.exercises, p.id);
       const ids = rungs.map((r) => r.id);
-      const slot = slots.find((te) => ids.includes(te.exerciseId) && !te.lockVariation);
+      const slot = slots.find((te) => ids.includes(te.exerciseId));
       const last = lastChainPerformance(state.sessions, ids);
       let current: Exercise | null = null;
       let basis: ChainStatus['basis'] = null;
       if (slot) {
         const choice = resolveVariation(state.sessions, state.exercises, slot);
-        current = rungs.find((r) => r.id === choice?.exerciseId) ?? null;
+        current = rungs.find((r) => r.id === (choice?.exerciseId ?? slot.exerciseId)) ?? null;
         basis = choice?.basis ?? null;
       } else if (last) {
         current = rungs.find((r) => r.id === last.es.exerciseId) ?? null;
@@ -65,7 +65,7 @@ export function ChainsScreen() {
     <div className="screen">
       <div className="eyebrow">Progress</div>
       <h1 className="title">Chains</h1>
-      <p className="muted small" style={{ margin: '4px 0 0' }}>Each chain is a ladder of harder variations. Hit the ceiling on every set and you climb a rung.</p>
+      <p className="muted small" style={{ margin: '4px 0 0' }}>Each chain offers harder variations. Hit the ceiling on every set to climb, or lock a variation in Settings and build with controlled reps or band tension.</p>
 
       <h2 className="section">In your program</h2>
       {inProgram.map((c) => (
@@ -101,7 +101,7 @@ function ChainCard({ c, onOpen }: { c: ChainStatus; onOpen: () => void }) {
         ) : c.basis === 'advance' ? (
           <span className="pill pill--green">new rung next</span>
         ) : c.basis === 'top' ? (
-          <span className="pill pill--green">top · {c.current?.bandResistance ? 'stronger band' : 'add load'}</span>
+          <span className="pill pill--green">top · {c.current?.bandResistance ? 'stronger band' : 'controlled tempo'}</span>
         ) : c.basis === 'regress' ? (
           <span className="pill pill--amber">easier next</span>
         ) : null}

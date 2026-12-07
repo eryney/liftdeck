@@ -6,6 +6,7 @@ import { fmtRange } from '../lib/format';
 import { fmtTargets } from '../lib/prescribe';
 import { ExerciseGuide } from '../components/ExerciseGuide';
 import { CardioLog } from '../components/CardioLog';
+import { TrainingNotes } from '../components/TrainingNotes';
 
 export function WorkoutsScreen({ onOpenWorkout }: { onOpenWorkout: (id: string) => void }) {
   useAppState();
@@ -34,6 +35,7 @@ export function WorkoutsScreen({ onOpenWorkout }: { onOpenWorkout: (id: string) 
         <p className="small">Choose your own cardio session. Log the activity and completed minutes toward your optional weekly sessions.</p>
         <button className="btn btn--primary btn--block" onClick={() => setCardio(true)}>Log cardio</button>
       </> : <>
+        <TrainingNotes />
         {template.warmup?.length && <details className="warmup"><summary className="bold small">Warm-up</summary><ul>{template.warmup.map((w) => <li key={w}>{w}</li>)}</ul></details>}
         <div className="faint tiny mt12">{preview.length} exercises · {preview.reduce((n,e) => n + e.targetSets,0)} work sets. Alternate sets within each pair or group.</div>
         {preview.map((e,i) => <details className="workout-outline card mt12" key={e.slotId ?? `${e.exerciseId}-${i}`}>
@@ -46,7 +48,7 @@ export function WorkoutsScreen({ onOpenWorkout }: { onOpenWorkout: (id: string) 
           <div className="muted small mt12">Next targets: {fmtTargets(e.targetReps,e.timed)}</div>
           <ExerciseGuide exerciseId={e.exerciseId} showCue />
           {e.gear && <p className="faint tiny">Needs: {e.gear}</p>}
-          <p className="faint tiny">{e.progressionId ? `Reach ${e.repMax}${e.timed ? ' seconds' : ' reps'} on all ${e.targetSets} sets to advance when another variation is available.` : `Targets stay within ${fmtRange(e.repMin,e.repMax,e.timed)}. At the ceiling, ${e.bandResistance ? 'choose a stronger band when ready' : e.repsOnly ? 'repeat with controlled form' : 'increase difficulty or load when ready'}.`}</p>
+          <p className="faint tiny">{e.progressionId ? `Reach ${e.repMax}${e.timed ? ' seconds' : ' reps'} on all ${e.targetSets} sets to advance when another variation is available.` : `Targets stay within ${fmtRange(e.repMin,e.repMax,e.timed)}. At the ceiling, ${e.bandResistance ? 'choose a stronger band when ready' : e.repsOnly ? 'repeat with controlled form' : 'choose a harder bodyweight variation when ready'}.`}</p>
         </details>)}
         <button className="btn btn--primary btn--block mt16" onClick={() => { unlockAudio(); onOpenWorkout(active?.id ?? store.startWorkout(template.id)); }}>{active ? `Resume ${active.name}` : `Start ${template.name}`}</button>
       </>}

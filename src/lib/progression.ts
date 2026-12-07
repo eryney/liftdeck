@@ -28,6 +28,7 @@ export function isComplete(es: ExerciseSession): boolean {
 
 /** Increase criterion on prescribed sets only. */
 export function assess(es: ExerciseSession): Assessment {
+  if (es.partialExposure) return 'incomplete';
   if (!isComplete(es)) return 'incomplete';
   // a deload is a deliberate easy session: it can never advance the chain
   if (es.deload) return 'hold';
@@ -69,7 +70,7 @@ export function lastPerformance(
     .sort((a, b) => b.startedAt - a.startedAt);
   for (const session of sorted) {
     const es = session.exercises.find(
-      (e) => e.exerciseId === exerciseId && e.sets.some((x) => x.reps != null),
+      (e) => !e.skippedReason && e.exerciseId === exerciseId && e.sets.some((x) => x.reps != null),
     );
     if (es) return { session, es };
   }

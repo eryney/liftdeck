@@ -94,6 +94,7 @@ test('Full Body A end to end: pairing, exact targets, chain advance, chains view
   await page.getByRole('button', { name: /Warm-up/ }).click();
   await expect(page.getByTestId('warmup')).toContainText('easy hip hinges');
   await expect(exName(page)).toHaveText('Pull-up');
+  await expect(page.getByRole('button', { name: 'edit added load' })).toHaveCount(0);
   await expect(page.getByTestId('chain')).toContainText('Pull-up chain · rung 4 of 9');
   await expect(page.getByTestId('chain-basis')).toContainText('Starting rung');
   await expect(page.getByTestId('pair-note')).toContainText('Paired with Bulgarian split squat');
@@ -315,7 +316,8 @@ test('band rows show foot setup, rep targets, and resistance guidance', async ({
   await expect(page.locator('.exercise-guide__cue')).toContainText('Stand on the middle of the band');
   await expect(page.getByTestId('targets')).toContainText('8 · 8 · 8');
   await expect(page.getByRole('button', { name: 'edit added load' })).toHaveCount(0);
-  await expect(page.getByText(/Band resistance · keep the same band/)).toBeVisible();
+  await expect(page.getByText(/Keep the same band, grip and range between sessions/)).toBeVisible();
+  await expect(page.getByText(/After changing resistance, log your actual reps/)).toBeVisible();
   await page.screenshot({ path: 'test-results/band-row-mobile.png', fullPage: true });
 });
 
@@ -431,7 +433,9 @@ test('Workouts shows each complete session with offline exercise guides and curr
   await page.getByRole('button',{name:'Full Body B',exact:true}).click();
   await expect(page.locator('.workout-outline')).toHaveCount(9);
   await expect(page.locator('.workout-outline').first()).toContainText('Chin-up');
+  await expect(page.locator('.workout-outline').nth(2)).toContainText('Band shoulder press');
   await expect(page.locator('.workout-outline').nth(3)).toContainText('Sliding leg curl');
+  await expect(page.locator('.workout-outline').nth(8)).toContainText('Single-leg calf raise');
   await page.getByRole('button',{name:'Accessories',exact:true}).click();
   await expect(page.locator('.workout-outline')).toHaveCount(6);
   await page.getByRole('button',{name:'Cardio',exact:true}).click();
@@ -535,4 +539,36 @@ test('small phone layouts keep navigation and logging within the viewport', asyn
   await page.getByRole('button', { name: 'Exercise 1 of 9 · 0 done ▾' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /Band shoulder press/ }).click();
   await fits();
+});
+
+test('RDL ladder supports single-leg work, per-side logging, reload, and offline guides', async ({ page, context }) => {
+  await boot(page); await onboard(page);
+  await tab(page, 'Chains').click();
+  await page.getByTestId('chain-rdl').click();
+  await expect(page.getByRole('heading', { name: 'Romanian deadlift chain' })).toBeVisible();
+  await expect(page.locator('.rung__name')).toHaveCount(3);
+  await expect(page.locator('.rung__name').last()).toContainText('Band single-leg Romanian deadlift');
+  await tab(page, 'Today').click();
+  await page.getByRole('button', { name: 'Start Full Body A' }).click();
+  await goTo(page, 'Band Romanian deadlift');
+  await page.getByRole('button', { name: '↑ Harder' }).click();
+  await expect(exName(page)).toHaveText('Band kickstand Romanian deadlift');
+  await page.getByRole('button', { name: '↑ Harder' }).click();
+  await expect(exName(page)).toHaveText('Band single-leg Romanian deadlift');
+  await expect(page.getByTestId('targets')).toContainText('8 · 8 · 8');
+  await expect(page.getByTestId('per-side-note')).toContainText('lower rep count');
+  await page.getByText('How to · form & muscles', { exact: true }).click();
+  await expect(page.getByTestId('exercise-guide')).toContainText('fingertip support');
+  await expect(page.getByTestId('exercise-guide')).toContainText('Hamstrings');
+  await page.screenshot({ path: 'test-results/rdl-single-leg-mobile.png', fullPage: true });
+  await logOn(page, 'Band single-leg Romanian deadlift', 10);
+  await expect(page.getByRole('button', { name: '↑ Harder' })).toBeDisabled();
+  await page.reload();
+  await page.getByRole('button', { name: 'Resume workout' }).click();
+  await goTo(page, 'Band single-leg Romanian deadlift');
+  await expect(page.locator('.set-row--done')).toHaveCount(1);
+  await context.setOffline(true);
+  await page.getByText('How to · form & muscles', { exact: true }).click();
+  await expect(page.getByTestId('exercise-guide')).toContainText('Hip stabilizers');
+  await context.setOffline(false);
 });

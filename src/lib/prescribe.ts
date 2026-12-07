@@ -13,13 +13,13 @@ export interface PrescribeInput {
   repMax: number;
   timed?: boolean;
   /** last completed exposure on THIS rung and load, if any */
-  last?: Pick<ExerciseSession, 'sets' | 'targetSets' | 'targetReps' | 'repMin' | 'deload'> | null;
+  last?: Pick<ExerciseSession, 'sets' | 'targetSets' | 'targetReps' | 'repMin' | 'deload' | 'partialExposure'> | null;
 }
 
 export function prescribeReps({ sets, repMin, repMax, timed, last }: PrescribeInput): number[] {
   const step = repStep(timed);
   const clamp = (n: number) => Math.min(repMax, Math.max(repMin, n));
-  if (!last) return Array.from({ length: sets }, () => repMin);
+  if (!last || last.partialExposure) return Array.from({ length: sets }, () => repMin);
   // after a deload the climb restarts one step above the floor, whatever was actually done that day
   if (last.deload) return Array.from({ length: sets }, () => clamp(repMin + step));
   const work = prescribedSets(last as ExerciseSession);

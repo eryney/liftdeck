@@ -41,9 +41,9 @@ export function rungWindow(sessions: WorkoutSession[], exerciseId: string, weigh
   const out: ExerciseSession[] = [];
   for (const s of sorted) {
     for (const es of s.exercises) {
-      if (es.exerciseId !== exerciseId || !es.sets.some((x) => x.reps != null)) continue;
+      if (es.skippedReason || es.exerciseId !== exerciseId || !es.sets.some((x) => x.reps != null)) continue;
       if (es.weight !== weight) return out; // a different load breaks the window
-      if (es.deload) return out;
+      if (es.deload || es.partialExposure) return out;
       if (!isComplete(es)) continue; // an incomplete session is skipped, not counted
       out.push(es);
     }

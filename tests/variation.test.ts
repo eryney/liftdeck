@@ -139,7 +139,7 @@ describe('helpers', () => {
     expect(chainResultText('hold', { level: 2, levelCount: 8, deload: true }).text).toBe('Deload');
     expect(basisText({ variationBasis: 'advance', fromName: 'Push-up' })?.text).toContain('Push-up');
     expect(basisText({ variationBasis: 'regress', fromName: 'Archer push-up' })?.text).toContain('your call');
-    expect(basisText({ variationBasis: 'top' })?.text).toContain('add load');
+    expect(basisText({ variationBasis: 'top' })?.text).toContain('controlled lowering');
     for (const b of ['start', 'hold', 'manual'] as const) expect(basisText({ variationBasis: b })?.text).toBeTruthy();
   });
 });

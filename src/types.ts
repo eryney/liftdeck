@@ -42,7 +42,7 @@ export interface TemplateExercise {
   repMin: number;
   repMax: number;
   restSec: number;
-  /** added-load step (backpack) once the chain is at its top rung */
+  /** legacy added-load step; 0 for bodyweight and band exercises */
   increment: number;
   /** starting added load before any history exists (almost always 0) */
   startWeight: number;
@@ -118,7 +118,7 @@ export type ExerciseResult = 'progress' | 'keep' | 'increase' | 'hold' | 'reduce
  *   advance   last exposure hit the rep ceiling → next variation
  *   hold      last exposure was fine but not at the ceiling → same variation, chase reps
  *   regress   two consecutive below-range exposures → previous variation (a suggestion)
- *   top       ceiling hit on the last variation of the chain → same variation, add load / tempo
+ *   top       ceiling hit on the last variation of the chain → same variation, band tension / tempo
  *   manual    the user stepped up/down or substituted inside the chain
  */
 export type VariationBasis = 'start' | 'advance' | 'hold' | 'regress' | 'top' | 'manual';
@@ -146,6 +146,8 @@ export interface ExerciseSession {
   sets: SetRecord[];
   /** Retained active-session logs whose remaining work was replaced on an equipment update. */
   skippedReason?: string;
+  /** Shortened work after an equipment change cannot qualify a full progression exposure. */
+  partialExposure?: boolean;
   substitutedFor?: string; // name of the originally planned exercise
   result?: ExerciseResult; // computed when session completes
   /** template slot this exercise was built from (so "replace in plan" survives chain resolution) */

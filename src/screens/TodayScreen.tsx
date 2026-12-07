@@ -247,7 +247,7 @@ function Preview({ preview, stalls }: { preview: ExerciseSession[]; stalls: Map<
                 {e.name}
                 {e.variationBasis === 'advance' && <span className="pill pill--green" style={{ marginLeft: 8 }}>new rung</span>}
                 {e.variationBasis === 'regress' && <span className="pill pill--amber" style={{ marginLeft: 8 }}>easier rung</span>}
-                {e.variationBasis === 'top' && <span className="pill pill--green" style={{ marginLeft: 8 }}>add load</span>}
+                {e.variationBasis === 'top' && <span className="pill pill--green" style={{ marginLeft: 8 }}>{e.bandResistance ? 'stronger band' : 'controlled tempo'}</span>}
                 {stalls.get(e.id) && <span className="pill pill--amber" style={{ marginLeft: 8 }}>stalled</span>}
               </div>
               <div className="preview__sub">

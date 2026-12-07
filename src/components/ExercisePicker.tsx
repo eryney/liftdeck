@@ -10,7 +10,7 @@ const CATEGORIES: Exercise['category'][] = ['Back', 'Chest', 'Shoulders', 'Bicep
 
 /** Everything in the library is bodyweight; only band moves need extra gear. Retired rows never show. */
 function pickable(e: Exercise): boolean {
-  return e.equipment === 'bodyweight' || e.equipment === 'band' || !!e.custom;
+  return e.equipment === 'bodyweight' || e.equipment === 'band';
 }
 
 export function ExercisePicker({
@@ -32,6 +32,7 @@ export function ExercisePicker({
   const [newCat, setNewCat] = useState<Exercise['category']>('Other');
   const [newTimed, setNewTimed] = useState(false);
   const [newPerSide, setNewPerSide] = useState(false);
+  const [newBand, setNewBand] = useState(false);
 
   const all = useMemo(() => state.exercises.filter(pickable), [state.exercises]);
   const suggested = useMemo(() => {
@@ -66,8 +67,10 @@ export function ExercisePicker({
       id: newId('ex'),
       name,
       category: newCat,
-      equipment: 'bodyweight',
+      equipment: newBand ? 'band' : 'bodyweight',
       bodyweight: true,
+      repsOnly: !newBand || undefined,
+      bandResistance: newBand || undefined,
       custom: true,
       ...(newTimed ? { timed: true } : {}),
       ...(newPerSide ? { perSide: true } : {}),
@@ -113,11 +116,15 @@ export function ExercisePicker({
             <span className="grow">Timed hold (log seconds, not reps)</span>
             <span className={`toggle ${newTimed ? 'on' : ''}`}><i /></span>
           </button>
+          <button className={`option ${newBand ? 'on' : ''}`} onClick={() => setNewBand(!newBand)}>
+            <span className="grow">Uses band resistance</span>
+            <span className={`toggle ${newBand ? 'on' : ''}`}><i /></span>
+          </button>
           <button className={`option ${newPerSide ? 'on' : ''}`} onClick={() => setNewPerSide(!newPerSide)}>
             <span className="grow">One side at a time</span>
             <span className={`toggle ${newPerSide ? 'on' : ''}`}><i /></span>
           </button>
-          <div className="faint tiny mt8">Custom exercises have no chain: they progress by reps, then by added load.</div>
+          <div className="faint tiny mt8">Custom exercises progress through controlled reps or hold time. Use bodyweight or bands.</div>
           <div className="row mt16">
             <button className="btn btn--ghost grow" onClick={() => setCreating(false)}>Back</button>
             <button className="btn btn--primary" style={{ flex: 2, minHeight: 50 }} disabled={!newName.trim()} onClick={create}>Create</button>

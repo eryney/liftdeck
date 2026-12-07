@@ -42,7 +42,7 @@ export function lastChainPerformance(
     .filter((s) => s.status === 'completed' && (before == null || s.startedAt < before))
     .sort((a, b) => b.startedAt - a.startedAt);
   for (const session of sorted) {
-    const es = session.exercises.find((e) => ids.has(e.exerciseId) && e.sets.some((x) => x.reps != null));
+    const es = session.exercises.find((e) => !e.skippedReason && ids.has(e.exerciseId) && e.sets.some((x) => x.reps != null));
     if (es) return { session, es };
   }
   return null;
@@ -109,7 +109,7 @@ export function basisText(c: Pick<ExerciseSession, 'variationBasis' | 'fromName'
     case 'regress':
       return { text: `Easier rung suggested${c.fromName ? ` · two sessions under the range on ${c.fromName}` : ''} · your call`, cls: 'amber' };
     case 'top':
-      return { text: c.bandResistance ? 'Top of the chain · try a stronger band' : 'Top of the chain · add load, a pause, or a slower lowering', cls: 'green' };
+      return { text: c.bandResistance ? 'Top of the chain · try a stronger band' : 'Top of the chain · use a pause or controlled lowering', cls: 'green' };
     case 'hold':
       return { text: 'Same variation · build toward the top of the range', cls: 'muted' };
     case 'start':
@@ -132,7 +132,7 @@ export function chainResultText(
     case 'increase':
     case 'progress':
       return atTop
-        ? { text: 'Top of chain', glyph: '▲', cls: 'green', detail: es.bandResistance ? 'try a stronger band' : 'add load, a pause, or a slower lowering' }
+        ? { text: 'Top of chain', glyph: '▲', cls: 'green', detail: es.bandResistance ? 'try a stronger band' : 'use a pause or controlled lowering' }
         : { text: 'Advance', glyph: '▲', cls: 'green', detail: 'next variation next time' };
     case 'reduce':
       return { text: 'Step back', glyph: '↓', cls: 'amber', detail: 'easier variation suggested' };

@@ -347,7 +347,7 @@ function TemplateEditor({ template, onBack }: { template: WorkoutTemplate; onBac
               repMin: isHold ? 15 : isPull ? 5 : ex.progressionId ? 6 : 10,
               repMax: isHold ? 30 : isPull ? 8 : ex.progressionId ? 10 : 15,
               restSec: isHold ? 45 : ex.progressionId ? 75 : 45,
-              increment: 5,
+              increment: 0,
               startWeight: 0,
             };
             save([...tpl.exercises, slot]);
@@ -413,7 +413,7 @@ function SlotSheet({ te, isLast, onSave, onSwap, onClose }: { te: TemplateExerci
       )}
       {ex?.progressionId && (
         <button className="list-row" onClick={() => onSave({ ...te, lockVariation: !te.lockVariation })}>
-          <span className="grow"><span className="small bold">Lock this variation</span><span className="faint tiny" style={{ display: 'block' }}>never move along the chain</span></span>
+          <span className="grow"><span className="small bold">Lock this variation</span><span className="faint tiny" style={{ display: 'block' }}>Build controlled reps or hold time on this exercise. For band exercises, use a stronger band at the ceiling.</span></span>
           <span className={`toggle ${te.lockVariation ? 'on' : ''}`} aria-hidden><i /></span>
         </button>
       )}

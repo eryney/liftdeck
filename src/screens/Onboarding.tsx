@@ -50,7 +50,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           value={c.push}
           onChange={(push) => setC({ ...c, push })}
           options={[
-            ['0-4', '0 to 4', 'incline push-ups, bench dips'],
+            ['0-4', '0 to 4', 'incline push-ups'],
             ['5-14', '5 to 14', 'push-ups'],
             ['15-29', '15 to 29', 'diamond push-ups'],
             ['30+', '30 or more', 'pseudo planche push-ups'],
@@ -89,9 +89,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <div className="card mt24">
         <div className="bold">How it works</div>
         <ul className="muted small" style={{ margin: '8px 0 0', paddingLeft: 18, lineHeight: 1.7 }}>
-          <li>Every exercise sits on a <b>chain</b> of harder variations. Pull-up → archer → one-arm.</li>
-          <li>Each set has an exact target, one rep above last time. Tap ✓ when you hit it.</li>
-          <li>Hit the ceiling on every set and the next session serves the next rung.</li>
+          <li>Progression <b>chains</b> offer harder variations, including RDL → kickstand RDL → single-leg RDL.</li>
+          <li>Set targets build as you complete them. Log your actual reps and aim to finish most sets with 1–3 clean reps left.</li>
+          <li>Hit the ceiling on every set to advance. You can also lock a variation in Settings and build with controlled reps or band tension.</li>
           <li>Three flat sessions and the app offers a deload or an easier rung for volume.</li>
           <li>Weeks are judged on totals. There is no "missed Wednesday".</li>
         </ul>

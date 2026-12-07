@@ -149,7 +149,7 @@ describe('rep ceiling across repeated workouts', () => {
     expect(s.previewWorkout(TPL_FA)[0]).toMatchObject({ exerciseId: 'band-row-slow', variationBasis: 'top', targetReps: [12,12,12] });
     await tick();
   });
-  it('requires every prescribed set at the ceiling, ignores bonus sets, and resets reps when the last rung adds load', async () => {
+  it('requires every prescribed set at the ceiling, ignores bonus sets, and keeps the last rung within bodyweight rep targets', async () => {
     const s = new Store(); await s.init(); const base = s.templateById(TPL_FA)!;
     s.saveTemplate({ ...base, exercises: [{ ...base.exercises[5], repMin: 8, repMax: 12 }] });
     let id = s.startWorkout(TPL_FA); let ex = s.state.sessions.find((x) => x.id === id)!.exercises[0];
@@ -164,7 +164,7 @@ describe('rep ceiling across repeated workouts', () => {
     for (let i = 0; i < 3; i++) s.logSet(id,ex.id,i,12);
     s.finishWorkout(id);
     s.saveTemplate({ ...base, exercises: [{ ...base.exercises[5], exerciseId: 'one-arm-push-up', repMin: 8, repMax: 12 }] });
-    expect(s.previewWorkout(TPL_FA)[0]).toMatchObject({ exerciseId: 'one-arm-push-up', variationBasis: 'top', weight: 5, targetReps: [8,8,8] });
+    expect(s.previewWorkout(TPL_FA)[0]).toMatchObject({ exerciseId: 'one-arm-push-up', variationBasis: 'top', weight: 0, targetReps: [9,9,9] });
     await tick();
   });
 });

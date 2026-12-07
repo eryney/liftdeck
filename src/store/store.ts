@@ -9,6 +9,8 @@ import { EXERCISE_LIBRARY, LIBRARY_IDS } from '../data/exercises';
 import { BAND_ROWS_MARKER, LEGACY_PLAN_IDS, LEGACY_TEMPLATE_IDS, PLAN_ID, SEED_MARKER, SEED_PLAN, SEED_TEMPLATES } from '../data/seedPlan';
 import { FULL_BODY_MARKER, SPLIT_TEMPLATE_IDS, TPL_CARDIO, fullBodyTemplatesFor } from '../data/fullBodyPlan';
 import { HOME_SETUP_MARKER, adaptActiveHomeSession, adaptHomeTemplate } from '../data/homeSetup';
+import { STRENGTH_REVIEW_MARKER, updateStrengthTemplate } from '../data/strengthReview';
+import { BODYWEIGHT_BANDS_MARKER, bodyweightBandsExercise, bodyweightBandsSession } from '../data/bodyweightBands';
 import { workoutTemplateIds } from '../lib/flex';
 import { newId } from '../lib/ids';
 import { todayISO } from '../lib/dates';
@@ -96,7 +98,7 @@ export class Store {
     await bulkPut('exercises', EXERCISE_LIBRARY);
     await bulkPut('templates', SEED_TEMPLATES);
     await put('plans', SEED_PLAN);
-    await put('settings', { ...defaultSettings(), seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER, 'steady-targets-v1'] } satisfies AppSettings);
+    await put('settings', { ...defaultSettings(), seedMarkers: [SEED_MARKER, BAND_ROWS_MARKER, HOME_SETUP_MARKER, FULL_BODY_MARKER, 'steady-targets-v1', STRENGTH_REVIEW_MARKER, BODYWEIGHT_BANDS_MARKER] } satisfies AppSettings);
   }
 
   /**
@@ -188,6 +190,15 @@ export class Store {
       markers.add(FULL_BODY_MARKER);
       settings.seedMarkers = [...markers];
     }
+    if (!markers.has(STRENGTH_REVIEW_MARKER)) {
+      const current = await loadAll();
+      for (const template of current.templates) {
+        const updated = updateStrengthTemplate(template);
+        if (JSON.stringify(updated) !== JSON.stringify(template)) await put('templates', updated);
+      }
+      markers.add(STRENGTH_REVIEW_MARKER);
+      settings.seedMarkers = [...markers];
+    }
     if (!markers.has('steady-targets-v1')) {
       const current = await loadAll();
       for (const session of current.sessions.filter((s) => s.status === 'active')) {
@@ -200,6 +211,18 @@ export class Store {
         await put('sessions', { ...session, exercises });
       }
       markers.add('steady-targets-v1');
+      settings.seedMarkers = [...markers];
+    }
+    if (!markers.has(BODYWEIGHT_BANDS_MARKER)) {
+      const current = await loadAll();
+      for (const ex of current.exercises.filter((e) => e.custom)) {
+        await put('exercises', bodyweightBandsExercise(ex));
+      }
+      for (const session of current.sessions) {
+        const updated = bodyweightBandsSession(session, current.exercises);
+        if (JSON.stringify(updated) !== JSON.stringify(session)) await put('sessions', updated);
+      }
+      markers.add(BODYWEIGHT_BANDS_MARKER);
       settings.seedMarkers = [...markers];
     }
     if (JSON.stringify(settings) !== before) await put('settings', settings);
@@ -240,7 +263,7 @@ export class Store {
   /**
    * Build the session snapshot for one template slot.
    * Chain exercises resolve to the rung the chain history says is right for today (see lib/variation.ts);
-   * their added-load suggestion only steps up when the chain is at its top rung.
+   * bodyweight and band exercises always use 0 added pounds.
    */
   private buildExerciseSession(tpl: TemplateExercise): ExerciseSession {
     const sessions = this.state.sessions;
@@ -296,7 +319,7 @@ export class Store {
 
   /**
    * Exact targets for a rung at a load: built from the last completed exposure of that rung AT THAT LOAD,
-   * so a new rung (or a heavier backpack) starts at the floor of the range.
+   * so a new rung starts at the floor of the range.
    */
   private targetsFor(exerciseId: string, sets: number, repMin: number, repMax: number, timed: boolean, weight: number): number[] {
     const last = lastPerformance(this.state.sessions, exerciseId);
@@ -409,6 +432,7 @@ export class Store {
   /** Change added load; applies to unlogged sets. What was already lifted is never rewritten. */
   setExerciseWeight(sessionId: string, esId: string, weight: number): void {
     this.updateExerciseSession(sessionId, esId, (es) => {
+      if (es.repsOnly || es.bandResistance) return es;
       const next: ExerciseSession = {
         ...es,
         weight,
@@ -670,6 +694,7 @@ export class Store {
   // ── exercise library ──────────────────────────────────
 
   saveExercise(ex: Exercise): void {
+    ex = bodyweightBandsExercise(ex);
     const exists = this.state.exercises.some((e) => e.id === ex.id);
     this.set({
       exercises: exists
